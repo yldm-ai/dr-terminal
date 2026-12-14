@@ -1,9 +1,11 @@
-# One step: builds DR Terminal (scripts/build.ps1) and runs it until it closes.
-# -SkipTests builds without nsgo check and the tests; remaining arguments go to the app,
-# such as --standalone to run without the background dr server.
+# Compiles DR Terminal (scripts/build.ps1): nsgo check, vet and tests, then the build.
+# -SkipTests skips the checks and tests. -Run then runs the app until it closes;
+# remaining arguments go to the app, such as --standalone to run without the
+# background dr server.
 [CmdletBinding()]
 param(
     [switch]$SkipTests,
+    [switch]$Run,
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$AppArgs = @()
 )
@@ -22,6 +24,8 @@ if (-not (Test-Path -LiteralPath $buildScript -PathType Leaf)) {
 if ($LASTEXITCODE) {
     throw "Build failed with exit code $LASTEXITCODE"
 }
+
+if (!$Run) { exit 0 }
 
 $executable = Get-BuiltApp $projectRoot (Get-NsgoTarget)
 Write-Output "Running $executable (close its window, or Ctrl+C here)"

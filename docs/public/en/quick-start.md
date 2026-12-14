@@ -18,8 +18,8 @@ Clone the repository and build with the build script:
 git clone https://github.com/yldm-ai/dr-terminal.git
 cd dr-terminal
 
-.\scripts\lrun.ps1                 # checks, tests, builds, then runs the app until you close it
-.\scripts\lrun.ps1 -SkipTests      # builds and runs without the checks and tests
+.\scripts\lcompile.ps1             # checks, tests and builds
+.\scripts\lcompile.ps1 -Run        # checks, tests, builds, then runs the app until you close it
 .\scripts\build.ps1                # checks, tests and builds into apps\terminal\dist\ (-SkipTests, -Run)
 ```
 

@@ -26,9 +26,9 @@
 需要安装 [Go](https://go.dev/dl/)（版本见 `go.mod`），不需要 C 编译器。
 
 ```powershell
-.\scripts\lrun.ps1                 # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
-.\scripts\lrun.ps1 -SkipTests      # 跳过检查与测试，直接编译运行
-.\scripts\lrun.ps1 --standalone    # 开关之后的参数会传给应用
+.\scripts\lcompile.ps1             # 检查、测试并编译
+.\scripts\lcompile.ps1 -Run        # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
+.\scripts\lcompile.ps1 -SkipTests -Run --standalone   # 跳过检查与测试；开关之后的参数会传给应用
 .\scripts\build.ps1                # 只检查、测试并编译（支持 -SkipTests、-Run）
 ```
 
@@ -82,7 +82,7 @@ dr import ghostty --write
 │   └── cli/         # dr CLI、Shell 补全与 Agent Skill 指南
 ├── cmd/dr/          # dr：CLI 与无界面服务端
 ├── apps/terminal/   # NSGo 应用
-├── scripts/           # build.ps1、lrun.ps1（一键编译运行）、common.ps1
+├── scripts/           # build.ps1、lcompile.ps1（一键编译，-Run 运行）、common.ps1
 └── docs/public/{en,zh}
 ```
 

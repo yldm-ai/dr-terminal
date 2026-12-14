@@ -26,9 +26,9 @@ A Windows terminal emulator and persistent multiplexer, built in pure Go with [N
 You need [Go](https://go.dev/dl/) (see `go.mod` for the version). No C compiler is needed.
 
 ```powershell
-.\scripts\lrun.ps1                 # checks, tests, builds, then runs the app until you close it
-.\scripts\lrun.ps1 -SkipTests      # builds and runs without the checks and tests
-.\scripts\lrun.ps1 --standalone    # arguments after the switches go to the app
+.\scripts\lcompile.ps1             # checks, tests and builds
+.\scripts\lcompile.ps1 -Run        # checks, tests, builds, then runs the app until you close it
+.\scripts\lcompile.ps1 -SkipTests -Run --standalone   # skips checks and tests; arguments after the switches go to the app
 .\scripts\build.ps1                # checks, tests and builds only (-SkipTests, -Run)
 ```
 
@@ -82,7 +82,7 @@ dr import ghostty --write
 │   └── cli/         # The dr CLI, shell completions and the agent skill guide
 ├── cmd/dr/          # dr: the CLI and the headless server
 ├── apps/terminal/   # The NSGo app
-├── scripts/           # build.ps1, lrun.ps1 (build and run), common.ps1
+├── scripts/           # build.ps1, lcompile.ps1 (compile, -Run to run), common.ps1
 └── docs/public/{en,zh}
 ```
 
