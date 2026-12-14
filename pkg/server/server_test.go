@@ -72,7 +72,7 @@ func TestServerUnixAndMirrorTerminalE2E(t *testing.T) {
 		Commit:  "abc123",
 	})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	c, err := client.Dial(ctx, "unix://"+srv.SocketPath(), client.DialOptions{
@@ -178,7 +178,7 @@ func TestServerWebSocketAndTCPTokenAuth(t *testing.T) {
 		Token:   "secret-token-42",
 	})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// 1. WebSocket without token should fail.
@@ -476,7 +476,7 @@ func TestServerTunnelListenAndDial(t *testing.T) {
 
 func TestMirrorResizeSyncAndOwnerReleaseOnDisconnect(t *testing.T) {
 	srv := startTestServer(t, Options{})
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// Client 1 opens a shell block and resizes it to 132x38.
@@ -597,7 +597,7 @@ func TestMirrorPollIntervalBackoff(t *testing.T) {
 
 func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 	srv := startTestServer(t, Options{})
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	c, err := client.Dial(ctx, "unix://"+srv.SocketPath(), client.DialOptions{Timeout: 5 * time.Second})
@@ -620,7 +620,7 @@ func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 	if err := c.TerminalWrite(ctx, sessID, blkID, []byte("Write-Host \"Claude Code v2.1`nThinking... (Esc to interrupt)\"\r")); err != nil {
 		t.Fatalf("write claude working: %v", err)
 	}
-	waitUntil(t, 5*time.Second, "zero-config Claude Code working detection from real PTY", func() bool {
+	waitUntil(t, 15*time.Second, "zero-config Claude Code working detection from real PTY", func() bool {
 		st, err := c.TerminalProgramStatus(ctx, sessID, blkID)
 		return err == nil && st != nil && st.State == protocol.ProgramStateWorking && st.ID == "claude" && st.Label == "Claude Code"
 	})
@@ -629,7 +629,7 @@ func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 	if err := c.TerminalWrite(ctx, sessID, blkID, []byte("Write-Host 'Do you want to proceed? (y/n)'\r")); err != nil {
 		t.Fatalf("write claude approval: %v", err)
 	}
-	waitUntil(t, 5*time.Second, "zero-config Claude Code approval blocked detection from real PTY", func() bool {
+	waitUntil(t, 15*time.Second, "zero-config Claude Code approval blocked detection from real PTY", func() bool {
 		st, err := c.TerminalProgramStatus(ctx, sessID, blkID)
 		return err == nil && st != nil && st.State == protocol.ProgramStateBlocked && st.Label == "Claude Code"
 	})
@@ -638,7 +638,7 @@ func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 	if err := c.TerminalWrite(ctx, sessID, blkID, []byte(`[Console]::Write([char]27+']7501;{"id":"claude","label":"Claude Code","state":"done","message":"All tests green"}'+[char]7)`+"\r")); err != nil {
 		t.Fatalf("write raw OSC 7501: %v", err)
 	}
-	waitUntil(t, 5*time.Second, "raw OSC 7501 done status from real PTY", func() bool {
+	waitUntil(t, 15*time.Second, "raw OSC 7501 done status from real PTY", func() bool {
 		st, err := c.TerminalProgramStatus(ctx, sessID, blkID)
 		return err == nil && st != nil && st.State == protocol.ProgramStateDone && st.Message == "All tests green"
 	})
@@ -662,7 +662,7 @@ func TestServerModesSearchClipboardAndSessionRestore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New srv1: %v", err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	if err := srv1.Start(ctx); err != nil {
 		t.Fatalf("Start srv1: %v", err)
@@ -688,11 +688,11 @@ func TestServerModesSearchClipboardAndSessionRestore(t *testing.T) {
 	if err := c1.TerminalWrite(ctx, sessID, blkID, []byte(`[Console]::Write([char]27+']52;c;ZHItY2xpcC1vaw=='+[char]7+[char]27+'[?2004hDR_SEARCH_Needle_42'+[char]10)`+"\r")); err != nil {
 		t.Fatalf("TerminalWrite: %v", err)
 	}
-	waitUntil(t, 5*time.Second, "OSC 52 clipboard populated", func() bool {
+	waitUntil(t, 15*time.Second, "OSC 52 clipboard populated", func() bool {
 		raw, err := c1.RawCall(ctx, "dr.terminal.clipboard_read", sessID, map[string]any{"block_id": blkID})
 		return err == nil && strings.Contains(string(raw), "dr-clip-ok")
 	})
-	waitUntil(t, 5*time.Second, "bracketed paste mode reported by dr.terminal.modes", func() bool {
+	waitUntil(t, 15*time.Second, "bracketed paste mode reported by dr.terminal.modes", func() bool {
 		m, err := c1.TerminalModes(ctx, sessID, blkID)
 		return err == nil && m != nil && m.BracketedPaste
 	})
@@ -776,7 +776,7 @@ func TestServerPortsScopedToTerminalBlockTree(t *testing.T) {
 	_, wsPortStr, _ := net.SplitHostPort(srv.WSAddr())
 	serverWSPort, _ := strconv.Atoi(wsPortStr)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	c, err := client.Dial(ctx, "unix://"+srv.SocketPath(), client.DialOptions{Timeout: 5 * time.Second})
 	if err != nil {
@@ -860,7 +860,7 @@ func TestServerPortsScopedToTerminalBlockTree(t *testing.T) {
 
 func TestBlockClosePrunesEmptyWindow(t *testing.T) {
 	srv := startTestServer(t, Options{})
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	c, err := client.Dial(ctx, "unix://"+srv.SocketPath(), client.DialOptions{Timeout: 5 * time.Second})

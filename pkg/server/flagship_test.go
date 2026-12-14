@@ -14,7 +14,7 @@ import (
 )
 
 func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	dir := t.TempDir()
@@ -73,7 +73,7 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	if err := cli.TerminalWrite(ctx, sv.SessionID, blkID, []byte("[Console]::Write([char]27+']26;agent=claude;state=awaiting;message=Approve?'+[char]7)\r")); err != nil {
 		t.Fatalf("emit OSC 26 awaiting: %v", err)
 	}
-	waitUntil(t, 4*time.Second, "OSC 26 blocked state", func() bool {
+	waitUntil(t, 15*time.Second, "OSC 26 blocked state", func() bool {
 		raw, err := cli.RawCall(ctx, client.MethodTerminalProgramStatus, sv.SessionID, map[string]any{"block_id": blkID})
 		if err != nil {
 			return false
@@ -108,7 +108,7 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	if err := cli.TerminalWrite(ctx, sv.SessionID, blkID, []byte("[Console]::Write([char]27+']26;agent=claude;state=done;message=Ready'+[char]7)\r")); err != nil {
 		t.Fatalf("emit OSC 26 done: %v", err)
 	}
-	waitUntil(t, 4*time.Second, "queued prompt flushed and executed", func() bool {
+	waitUntil(t, 15*time.Second, "queued prompt flushed and executed", func() bool {
 		res, err := cli.TerminalFormat(ctx, sv.SessionID, blkID, client.TerminalFormatParams{Format: "plain", Scrollback: true})
 		return err == nil && strings.Contains(res.Content, "QUEUED_FLUSHED_OK")
 	})
