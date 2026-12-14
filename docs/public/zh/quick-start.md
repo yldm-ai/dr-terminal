@@ -18,9 +18,8 @@ description: 在 Windows 上编译水杉终端、启动持久化服务端守护�
 git clone https://github.com/yldm-ai/dr-terminal.git
 cd dr-terminal
 
-.\scripts\lcompile.ps1             # 检查、测试并编译
-.\scripts\lcompile.ps1 -Run        # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
-.\scripts\build.ps1                # 检查、测试并编译到 apps\terminal\dist\（支持 -SkipTests、-Run）
+.\scripts\build.ps1             # 检查、测试并编译到 apps\terminal\dist\
+.\scripts\build.ps1 -Run        # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
 ```
 
 也可以直接用 Go 编译 CLI：

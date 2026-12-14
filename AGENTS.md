@@ -17,7 +17,7 @@ A Windows-only terminal emulator and persistent multiplexer built with [NSGo](ht
 ## Rules
 
 - Windows only (x64 and arm64). Stay pure Go with zero cgo.
-- Build and test with `scripts/build.ps1` (nsgo check, vet, tests, then nsgo build; `-SkipTests` skips the first three); `scripts/lcompile.ps1 -Run` also runs the app. CI runs on `windows-latest`.
+- Build and test with `scripts/build.ps1` (nsgo check, vet, tests, then nsgo build; `-SkipTests` skips the first three; `-Run` then runs the app). CI runs on `windows-latest`.
 - Tests must not assume a POSIX shell: use `cmd.exe` or `powershell.exe -NoLogo -NoProfile` panes.
 - Never touch or collide with a user's live `%LocalAppData%\dr-terminal\server.sock` during tests; isolate via `--socket` / `DR_SOCKET` / temp dirs.
 - Report any NSGo framework bugs or missing capabilities to `nsgo-dev/nsgo` (PRs from the `fanlusky/nsgo` fork), implement & merge upstream fixes, and update `go.mod`.

@@ -26,10 +26,9 @@
 需要安装 [Go](https://go.dev/dl/)（版本见 `go.mod`），不需要 C 编译器。
 
 ```powershell
-.\scripts\lcompile.ps1             # 检查、测试并编译
-.\scripts\lcompile.ps1 -Run        # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
-.\scripts\lcompile.ps1 -SkipTests -Run --standalone   # 跳过检查与测试；开关之后的参数会传给应用
-.\scripts\build.ps1                # 只检查、测试并编译（支持 -SkipTests、-Run）
+.\scripts\build.ps1             # 检查、测试并编译到 apps\terminal\dist\
+.\scripts\build.ps1 -Run        # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
+.\scripts\build.ps1 -SkipTests -Run --standalone   # 跳过检查与测试；开关之后的参数会传给应用
 ```
 
 编译结果位于 `apps\terminal\dist\DR Terminal-<版本>-windows_<架构>\`：`DR Terminal.exe`、应用用来启动后台服务的 `dr.exe` CLI，以及 `ghostty-vt.dll`。重新编译时会先停止从该目录启动的应用和 `dr` 服务。
@@ -82,7 +81,7 @@ dr import ghostty --write
 │   └── cli/         # dr CLI、Shell 补全与 Agent Skill 指南
 ├── cmd/dr/          # dr：CLI 与无界面服务端
 ├── apps/terminal/   # NSGo 应用
-├── scripts/           # build.ps1、lcompile.ps1（一键编译，-Run 运行）、common.ps1
+├── scripts/           # build.ps1（一键编译，-Run 运行）、common.ps1
 └── docs/public/{en,zh}
 ```
 
