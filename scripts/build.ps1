@@ -1,8 +1,8 @@
 # Checks, tests and builds DR Terminal for this machine into apps/terminal/dist/:
 # the app (nsgo build) and, beside it, the dr CLI the app starts its server with.
-# -SkipTests skips nsgo check, go vet and the tests. -Run then runs the app until it
-# closes; remaining arguments go to the app, such as --standalone to run without the
-# background dr server.
+# -SkipTests skips nsgo check, go vet and the tests. -Run then starts the app on its
+# own, not attached to this console; remaining arguments go to the app, such as
+# --standalone to run without the background dr server.
 [CmdletBinding()]
 param(
     [switch]$SkipTests,
@@ -50,15 +50,8 @@ try {
 Write-Output "Built: $executable"
 if (!$Run) { exit 0 }
 
-Write-Output "Running $executable (close its window, or Ctrl+C here)"
-# The app is a GUI program, which & would not wait for: wait for it here, and stop it
-# if this script is interrupted.
-$startArgs = @{ FilePath = $executable; WorkingDirectory = (Split-Path $executable); NoNewWindow = $true; PassThru = $true }
+# Started on its own, not attached to this console: the script returns at once.
+$startArgs = @{ FilePath = $executable; WorkingDirectory = (Split-Path $executable) }
 if ($AppArgs.Count) { $startArgs.ArgumentList = $AppArgs }
-$app = Start-Process @startArgs
-try {
-    $app.WaitForExit()
-    exit $app.ExitCode
-} finally {
-    if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
-}
+Start-Process @startArgs
+Write-Output "Started $executable"

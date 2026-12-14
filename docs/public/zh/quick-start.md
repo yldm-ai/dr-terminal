@@ -19,7 +19,7 @@ git clone https://github.com/yldm-ai/dr-terminal.git
 cd dr-terminal
 
 .\scripts\build.ps1             # 检查、测试并编译到 apps\terminal\dist\
-.\scripts\build.ps1 -Run        # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
+.\scripts\build.ps1 -Run        # 检查、测试、编译，然后独立启动应用（不占用当前终端）
 ```
 
 也可以直接用 Go 编译 CLI：

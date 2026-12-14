@@ -27,7 +27,7 @@ You need [Go](https://go.dev/dl/) (see `go.mod` for the version). No C compiler 
 
 ```powershell
 .\scripts\build.ps1             # checks, tests and builds into apps\terminal\dist\
-.\scripts\build.ps1 -Run        # checks, tests, builds, then runs the app until you close it
+.\scripts\build.ps1 -Run        # checks, tests, builds, then starts the app on its own
 .\scripts\build.ps1 -SkipTests -Run --standalone   # skips checks and tests; arguments after the switches go to the app
 ```
 

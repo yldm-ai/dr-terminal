@@ -19,7 +19,7 @@ git clone https://github.com/yldm-ai/dr-terminal.git
 cd dr-terminal
 
 .\scripts\build.ps1             # checks, tests and builds into apps\terminal\dist\
-.\scripts\build.ps1 -Run        # checks, tests, builds, then runs the app until you close it
+.\scripts\build.ps1 -Run        # checks, tests, builds, then starts the app on its own
 ```
 
 Or build the CLI directly with Go:

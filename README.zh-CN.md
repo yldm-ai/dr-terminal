@@ -27,7 +27,7 @@
 
 ```powershell
 .\scripts\build.ps1             # 检查、测试并编译到 apps\terminal\dist\
-.\scripts\build.ps1 -Run        # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
+.\scripts\build.ps1 -Run        # 检查、测试、编译，然后独立启动应用（不占用当前终端）
 .\scripts\build.ps1 -SkipTests -Run --standalone   # 跳过检查与测试；开关之后的参数会传给应用
 ```
 
