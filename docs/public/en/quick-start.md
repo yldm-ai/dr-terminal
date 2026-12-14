@@ -18,9 +18,9 @@ Clone the repository and build with the build script:
 git clone https://github.com/yldm-ai/dr-terminal.git
 cd dr-terminal
 
-.\scripts\build.ps1          # builds dist\dr-terminal.exe (the app) and dist\dr.exe (the CLI)
-.\scripts\build.ps1 -Run     # builds, then starts the app on its own
-.\scripts\build.ps1 -Test    # vet and tests
+.\scripts\trun.ps1                 # checks, tests, builds, then runs the app until you close it
+.\scripts\trun.ps1 -SkipTests      # builds and runs without the checks and tests
+.\scripts\build.ps1                # checks, tests and builds into apps\terminal\dist\ (-SkipTests, -Run)
 ```
 
 Or build the CLI directly with Go:

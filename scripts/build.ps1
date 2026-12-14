@@ -1,36 +1,43 @@
-<#
-.SYNOPSIS
-  Builds DR Terminal (the GUI app and the dr CLI) into dist\.
-
-.EXAMPLE
-  .\scripts\build.ps1          # build both
-  .\scripts\build.ps1 -Run     # build both and start the app on its own (no background server)
-  .\scripts\build.ps1 -Test    # vet and test instead of building
-#>
-param(
-    [switch]$Run,
-    [switch]$Test
-)
+# Checks, tests and builds DR Terminal for this machine into apps/terminal/dist/:
+# the app (nsgo build) and, beside it, the dr CLI the app starts its server with.
+# -SkipTests skips nsgo check, go vet and the tests; -Run starts the built app.
+param([switch]$SkipTests, [switch]$Run)
 $ErrorActionPreference = 'Stop'
-Set-Location (Split-Path $PSScriptRoot -Parent)
+$projectRoot = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'common.ps1')
+Use-Go
 $env:CGO_ENABLED = '0'
-
-if ($Test) {
-    go vet ./pkg/... ./cmd/... ./apps/terminal/...
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    go test ./pkg/... ./cmd/...
-    if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    go tool nsgo test ./apps/terminal/...
-    exit $LASTEXITCODE
+$target = Get-NsgoTarget
+$appRoot = Get-AppRoot $projectRoot
+Push-Location $projectRoot
+try {
+ if (!$SkipTests) {
+  Push-Location $appRoot
+  try {
+   go tool nsgo check -target $target
+   if ($LASTEXITCODE) { throw 'Check failed' }
+  } finally { Pop-Location }
+  go vet ./pkg/... ./cmd/... ./apps/terminal/...
+  if ($LASTEXITCODE) { throw 'Vet failed' }
+  go test ./pkg/... ./cmd/...
+  if ($LASTEXITCODE) { throw 'Tests failed' }
+  go tool nsgo test ./apps/terminal/...
+  if ($LASTEXITCODE) { throw 'App tests failed' }
+ }
+ # A copy started from dist/ holds its executable open; stop it so the build can replace it.
+ Stop-BuiltApp $projectRoot
+ Push-Location $appRoot
+ try {
+  go tool nsgo build -target $target -installers=false
+  if ($LASTEXITCODE) { throw 'Build failed' }
+ } finally { Pop-Location }
+ $executable = Get-BuiltApp $projectRoot $target
+ $env:GOARCH = if ($target -eq 'windows_arm64') { 'arm64' } else { 'amd64' }
+ go build -trimpath -o (Join-Path (Split-Path $executable) 'dr.exe') ./cmd/dr
+ if ($LASTEXITCODE) { throw 'CLI build failed' }
+} finally {
+ Remove-Item Env:GOARCH -ErrorAction SilentlyContinue
+ Pop-Location
 }
-
-New-Item -ItemType Directory -Force dist | Out-Null
-go build -trimpath -ldflags '-H windowsgui' -o dist\dr-terminal.exe ./apps/terminal
-if ($LASTEXITCODE) { exit $LASTEXITCODE }
-go build -trimpath -o dist\dr.exe ./cmd/dr
-if ($LASTEXITCODE) { exit $LASTEXITCODE }
-Write-Host "Built dist\dr-terminal.exe and dist\dr.exe"
-
-if ($Run) {
-    Start-Process dist\dr-terminal.exe -ArgumentList '--standalone'
-}
+Write-Output "Built: $executable"
+if ($Run) { Start-Process -FilePath $executable -WorkingDirectory (Split-Path $executable) }
