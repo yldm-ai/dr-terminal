@@ -170,7 +170,7 @@ func TestLayoutPresetsPaneSwapInspectorAndQuickSelect(t *testing.T) {
 	})
 	a.Find("id:status-bar")
 	a.Press("id:statusbar-inspector")
-	a.Find("id:inspector-drawer")
+	a.WaitFor("id:inspector-drawer", 3*time.Second)
 	a.Press("id:inspector-close")
 
 	// Quick-Select overlay with real URL in active terminal scrollback.
