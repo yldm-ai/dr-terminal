@@ -9,17 +9,17 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/nsgo-dev/weft-app/pkg/agent"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/agent"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// cmdStatus reports explicit OSC 7501 program/agent status to the current Weft
-// block (via server RPC when WEFT_SOCKET + WEFT_BLOCK are present, or via raw
-// OSC 7501 output for embedded local Weft GUI terminals).
+// cmdStatus reports explicit OSC 7501 program/agent status to the current DR Terminal
+// block (via server RPC when DR_SOCKET + DR_BLOCK are present, or via raw
+// OSC 7501 output for embedded local DR Terminal GUI terminals).
 //
 // Usage:
 //
-//	weft status <working|blocked|done|error|idle|clear> [message...] [--agent NAME] [--progress N]
+//	dr status <working|blocked|done|error|idle|clear> [message...] [--agent NAME] [--progress N]
 func (s *runState) cmdStatus(ctx context.Context, args []string) error {
 	var (
 		agentName   string
@@ -41,7 +41,7 @@ func (s *runState) cmdStatus(ctx context.Context, args []string) error {
 		return nil
 	}
 	if len(pf.positionals) == 0 {
-		return errUsage("usage: weft status <working|blocked|done|error|idle|clear> [message...]")
+		return errUsage("usage: dr status <working|blocked|done|error|idle|clear> [message...]")
 	}
 
 	stateNorm, ok := normalizeCLIStatusState(pf.positionals[0])
@@ -88,17 +88,17 @@ func (s *runState) cmdStatus(ctx context.Context, args []string) error {
 	}
 	oscSeq := "\x1b]7501;" + string(encoded) + "\x07"
 
-	// Prefer direct RPC when targeting a Weft server block (via flags or WEFT_SOCKET + WEFT_BLOCK).
+	// Prefer direct RPC when targeting a DR Terminal server block (via flags or DR_SOCKET + DR_BLOCK).
 	blockID := s.global.Block
 	if blockID == "" {
-		blockID = s.getenv("WEFT_BLOCK")
+		blockID = s.getenv("DR_BLOCK")
 	}
 	sessID := s.global.Session
 	if sessID == "" {
-		sessID = s.getenv("WEFT_SESSION")
+		sessID = s.getenv("DR_SESSION")
 	}
 	hasServerTarget := s.global.Socket != "" || s.global.Server != "" ||
-		s.getenv("WEFT_SOCKET") != "" || s.getenv("WEFT_SERVER") != "" || s.getenv("WEFT_HOST") != ""
+		s.getenv("DR_SOCKET") != "" || s.getenv("DR_SERVER") != "" || s.getenv("DR_HOST") != ""
 
 	if !emitOSC && blockID != "" && hasServerTarget {
 		c, dialErr := s.dialNoAutostart(ctx)
@@ -117,7 +117,7 @@ func (s *runState) cmdStatus(ctx context.Context, args []string) error {
 		}
 	}
 
-	// Fallback / local embedded Weft GUI terminal: emit OSC 7501 directly to TTY or stdout.
+	// Fallback / local embedded DR Terminal GUI terminal: emit OSC 7501 directly to TTY or stdout.
 	if s.global.JSON {
 		return s.writeJSON(map[string]any{"ok": true, "transport": "osc", "osc": oscSeq, "status": payload})
 	}
@@ -279,12 +279,12 @@ func (s *runState) cmdAgentHooks(args []string) error {
 	var (
 		dryRun  bool
 		cfgPath string
-		weftBin string
+		drBin   string
 	)
 	pf, err := s.parseCommandFlags(rest, []flagDef{
 		{name: "dry-run", kind: flagBool, onBool: func(v bool) { dryRun = v }},
 		{name: "path", kind: flagString, onString: func(v string) { cfgPath = v }},
-		{name: "bin", kind: flagString, onString: func(v string) { weftBin = v }},
+		{name: "bin", kind: flagString, onString: func(v string) { drBin = v }},
 	})
 	if err != nil {
 		return err
@@ -307,15 +307,15 @@ func (s *runState) cmdAgentHooks(args []string) error {
 				p = cfgPath
 			}
 			statuses = append(statuses, agent.InspectHooks(kind, agent.InstallOptions{
-				WeftBin: weftBin,
-				Path:    p,
+				DrBin: drBin,
+				Path:  p,
 			}))
 		}
 		if s.global.JSON {
 			return s.writeJSON(statuses)
 		}
 		tw := tabwriter.NewWriter(s.stdout, 0, 2, 2, ' ', 0)
-		fmt.Fprintln(tw, "AGENT\tHOOKS\tWEFT BIN\tCONFIG")
+		fmt.Fprintln(tw, "AGENT\tHOOKS\tDR BIN\tCONFIG")
 		for _, st := range statuses {
 			hookState := "not installed"
 			if st.Installed {
@@ -324,8 +324,8 @@ func (s *runState) cmdAgentHooks(args []string) error {
 				hookState = "zero-config"
 			}
 			binState := "missing from PATH"
-			if st.WeftInPath {
-				binState = st.WeftPath
+			if st.DrInPath {
+				binState = st.DrPath
 			}
 			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", st.Name, hookState, binState, st.Path)
 		}
@@ -333,7 +333,7 @@ func (s *runState) cmdAgentHooks(args []string) error {
 	}
 
 	if len(pf.positionals) == 0 {
-		return errUsage("usage: weft agent hooks <print|install|uninstall|status|doctor> <claude|codex|gemini|all>")
+		return errUsage("usage: dr agent hooks <print|install|uninstall|status|doctor> <claude|codex|gemini|all>")
 	}
 	target := strings.ToLower(strings.TrimSpace(pf.positionals[0]))
 
@@ -343,7 +343,7 @@ func (s *runState) cmdAgentHooks(args []string) error {
 		if !ok {
 			return errUsage("unknown agent %q (want: claude, codex, gemini)", target)
 		}
-		out, err := agent.RenderHookConfig(info.Kind, weftBin)
+		out, err := agent.RenderHookConfig(info.Kind, drBin)
 		if err != nil {
 			return err
 		}
@@ -369,9 +369,9 @@ func (s *runState) cmdAgentHooks(args []string) error {
 				p = cfgPath
 			}
 			opts := agent.InstallOptions{
-				WeftBin: weftBin,
-				Path:    p,
-				DryRun:  dryRun,
+				DrBin:  drBin,
+				Path:   p,
+				DryRun: dryRun,
 			}
 			var (
 				res agent.InstallResult

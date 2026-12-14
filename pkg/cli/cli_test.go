@@ -16,13 +16,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// fakeWeftServer is an in-memory Weft JSON-RPC and binary stream server listening on
+// fakeDrServer is an in-memory DR Terminal JSON-RPC and binary stream server listening on
 // a temporary Unix socket (or serving over net.Pipe) for deterministic CLI testing.
-type fakeWeftServer struct {
+type fakeDrServer struct {
 	t          *testing.T
 	socketPath string
 	ln         net.Listener
@@ -67,11 +67,11 @@ func (p *fakePeer) send(msg *protocol.Message) error {
 	return protocol.WriteMessage(p.conn, msg)
 }
 
-func newFakeWeftServer(t *testing.T) *fakeWeftServer {
+func newFakeDrServer(t *testing.T) *fakeDrServer {
 	t.Helper()
 
 	// Use short temp dir path so Unix socket path never exceeds sun_path limit on macOS.
-	sockDir, err := os.MkdirTemp("", "weft-cli-test-")
+	sockDir, err := os.MkdirTemp("", "dr-cli-test-")
 	if err != nil {
 		t.Fatalf("mkdtemp: %v", err)
 	}
@@ -83,7 +83,7 @@ func newFakeWeftServer(t *testing.T) *fakeWeftServer {
 		t.Fatalf("listen unix %s: %v", sockPath, err)
 	}
 
-	srv := &fakeWeftServer{
+	srv := &fakeDrServer{
 		t:          t,
 		socketPath: sockPath,
 		ln:         ln,
@@ -160,11 +160,11 @@ func newFakeWeftServer(t *testing.T) *fakeWeftServer {
 	return srv
 }
 
-func (s *fakeWeftServer) Close() error {
+func (s *fakeDrServer) Close() error {
 	return s.ln.Close()
 }
 
-func (s *fakeWeftServer) acceptLoop() {
+func (s *fakeDrServer) acceptLoop() {
 	for {
 		conn, err := s.ln.Accept()
 		if err != nil {
@@ -174,7 +174,7 @@ func (s *fakeWeftServer) acceptLoop() {
 	}
 }
 
-func (s *fakeWeftServer) broadcastEvent(ev protocol.Event) {
+func (s *fakeDrServer) broadcastEvent(ev protocol.Event) {
 	s.mu.Lock()
 	peers := append([]*fakePeer(nil), s.peers...)
 	s.mu.Unlock()
@@ -191,7 +191,7 @@ type bufferedNetConn struct {
 
 func (b *bufferedNetConn) Read(p []byte) (int, error) { return b.r.Read(p) }
 
-func (s *fakeWeftServer) handleConn(conn net.Conn) {
+func (s *fakeDrServer) handleConn(conn net.Conn) {
 	defer conn.Close()
 	br := bufio.NewReader(conn)
 
@@ -249,7 +249,7 @@ func (s *fakeWeftServer) handleConn(conn net.Conn) {
 	}
 }
 
-func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
+func (s *fakeDrServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 	if msg.Type != protocol.MessageTypeRequest {
 		return
 	}
@@ -285,7 +285,7 @@ func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 			SessionID: "session:aaaa1111-0000-0000-0000-000000000001",
 			Principal: &protocol.Principal{ID: "user:alice", Name: "alice"},
 			Info: protocol.ClientInfo{
-				Name:     "weft-cli",
+				Name:     "dr-cli",
 				Metadata: map[string]string{"instance_id": "inst-42", "host_id": "devbox"},
 			},
 		})
@@ -309,7 +309,7 @@ func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 			BlockCount:    blockCount,
 			Version: protocol.ServerVersion{
 				Version:  "0.9.0-test",
-				Protocol: "weft.v1",
+				Protocol: "dr.v1",
 			},
 		})
 
@@ -367,7 +367,7 @@ func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 			DeviceID: protocol.NewDeviceID(),
 			Name:     s.pairingPending.DeviceName,
 			Platform: s.pairingPending.Platform,
-			Token:    "weft_test_token",
+			Token:    "dr_test_token",
 			PairedAt: now,
 			LastSeen: now,
 		}
@@ -771,7 +771,7 @@ func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 				Name:        "session.list",
 				Category:    "session",
 				Summary:     "List active sessions",
-				Description: "Returns summaries for all active Weft sessions.",
+				Description: "Returns summaries for all active DR Terminal sessions.",
 			})
 			return
 		}
@@ -786,7 +786,7 @@ func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 		}
 		replyOK(map[string]any{"ticket": ticket})
 
-	case "weft.fs.download_begin":
+	case "dr.fs.download_begin":
 		ticket := "ticket:dl-1"
 		s.tickets[ticket] = func(conn net.Conn, _ client.DataHandshake) {
 			dc := client.NewFramedDataConn(conn)
@@ -804,7 +804,7 @@ func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 		}
 		replyOK(map[string]any{"ticket": ticket})
 
-	case "weft.fs.upload_begin":
+	case "dr.fs.upload_begin":
 		ticket := "ticket:ul-1"
 		s.tickets[ticket] = func(conn net.Conn, _ client.DataHandshake) {
 			dc := client.NewFramedDataConn(conn)
@@ -827,7 +827,7 @@ func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 		}
 		replyOK(map[string]any{"ticket": ticket})
 
-	case "weft.tunnel.dial":
+	case "dr.tunnel.dial":
 		targetAddr, _ := params["address"].(string)
 		ticket := fmt.Sprintf("ticket:tun-%d", time.Now().UnixNano())
 		s.tickets[ticket] = func(conn net.Conn, _ client.DataHandshake) {
@@ -852,18 +852,18 @@ func (s *fakeWeftServer) dispatchMsg(peer *fakePeer, msg *protocol.Message) {
 	}
 }
 
-func newTestApp(t *testing.T, srv *fakeWeftServer, extraEnv map[string]string) (*App, *bytes.Buffer, *bytes.Buffer) {
+func newTestApp(t *testing.T, srv *fakeDrServer, extraEnv map[string]string) (*App, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	tmp := t.TempDir()
 	envMap := map[string]string{
-		"WEFT_SOCKET":     "",
-		"WEFT_HOSTS_FILE": filepath.Join(tmp, "hosts.list"),
-		"WEFT_CONFIG":     filepath.Join(tmp, "init.lua"),
-		"WEFT_SKILL_DIR":  filepath.Join(tmp, "skill"),
+		"DR_SOCKET":     "",
+		"DR_HOSTS_FILE": filepath.Join(tmp, "hosts.list"),
+		"DR_CONFIG":     filepath.Join(tmp, "init.lua"),
+		"DR_SKILL_DIR":  filepath.Join(tmp, "skill"),
 	}
 	if srv != nil {
-		envMap["WEFT_SOCKET"] = srv.socketPath
+		envMap["DR_SOCKET"] = srv.socketPath
 	}
 	for k, v := range extraEnv {
 		envMap[k] = v
@@ -888,7 +888,7 @@ func TestVersionAndHelp(t *testing.T) {
 	if code != ExitOK {
 		t.Fatalf("version exit = %d, stderr=%s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "weft 1.2.3") || !strings.Contains(stdout.String(), APIRevision) {
+	if !strings.Contains(stdout.String(), "dr 1.2.3") || !strings.Contains(stdout.String(), APIRevision) {
 		t.Fatalf("unexpected version output: %q", stdout.String())
 	}
 
@@ -913,13 +913,13 @@ func TestVersionAndHelp(t *testing.T) {
 
 	stdout.Reset()
 	code = app.Run(context.Background(), []string{"split", "--help"})
-	if code != ExitOK || !strings.Contains(stdout.String(), "Usage: weft split") {
+	if code != ExitOK || !strings.Contains(stdout.String(), "Usage: dr split") {
 		t.Fatalf("split --help unexpected (code=%d): %s", code, stdout.String())
 	}
 }
 
 func TestErrorExitCodesAndJSONErrors(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, nil)
 
 	if code := app.Run(context.Background(), []string{"nonexistent-cmd"}); code != ExitUsage {
@@ -947,9 +947,9 @@ func TestErrorExitCodesAndJSONErrors(t *testing.T) {
 }
 
 func TestWhoAmIAndSessionLifecycle(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, map[string]string{
-		"WEFT_BLOCK": "block:11111111-aaaa-bbbb-cccc-000000000001",
+		"DR_BLOCK": "block:11111111-aaaa-bbbb-cccc-000000000001",
 	})
 
 	// whoami --json
@@ -974,7 +974,7 @@ func TestWhoAmIAndSessionLifecycle(t *testing.T) {
 		t.Fatalf("unexpected ls json: %s (err=%v)", stdout.String(), err)
 	}
 
-	// new session with command after "--" (flag after "--" must NOT be eaten by weft)
+	// new session with command after "--" (flag after "--" must NOT be eaten by dr)
 	stdout.Reset()
 	if code := app.Run(context.Background(), []string{"new", "api", "--dir", "/tmp", "--json", "--", "go", "test", "-v"}); code != ExitOK {
 		t.Fatalf("new exit=%d stderr=%s", code, stderr.String())
@@ -1001,7 +1001,7 @@ func TestWhoAmIAndSessionLifecycle(t *testing.T) {
 }
 
 func TestTerminalCommandsAndSplitLayout(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, nil)
 
 	// split
@@ -1099,7 +1099,7 @@ func TestTerminalCommandsAndSplitLayout(t *testing.T) {
 }
 
 func TestRunWaitAndDoLua(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, nil)
 
 	// run --wait with exit code 0
@@ -1118,12 +1118,12 @@ func TestRunWaitAndDoLua(t *testing.T) {
 		t.Fatalf("run --wait exit-7 code = %d, want 7 (stderr=%s)", code, stderr.String())
 	}
 
-	// do --lua calling weft.call and weft.client.queue
+	// do --lua calling dr.call and dr.client.queue
 	stdout.Reset()
 	stderr.Reset()
 	code := app.Run(context.Background(), []string{
 		"do", "--lua",
-		`local s = weft.call("session.list"); weft.client.queue("ui.sidebar.toggle", {open = true})`,
+		`local s = dr.call("session.list"); dr.client.queue("ui.sidebar.toggle", {open = true})`,
 		"--json",
 	})
 	if code != ExitOK {
@@ -1136,15 +1136,15 @@ func TestRunWaitAndDoLua(t *testing.T) {
 }
 
 func TestConfigKeymapActionsAPIAndHosts(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, nil)
 
-	cfgPath := app.Env("WEFT_CONFIG")
+	cfgPath := app.Env("DR_CONFIG")
 	luaCfg := `
-weft.mode("repeat", { exclusive = true, blocked = { "escape" } })
-weft.bind("ctrl+a r", "mode.enter", { mode = "repeat" })
-weft.bind("repeat/h", "pane.resize", { direction = "left" })
-weft.action({
+dr.mode("repeat", { exclusive = true, blocked = { "escape" } })
+dr.bind("ctrl+a r", "mode.enter", { mode = "repeat" })
+dr.bind("repeat/h", "pane.resize", { direction = "left" })
+dr.action({
   name = "custom.greet",
   description = "Say hello",
   run = function(ctx, args) end
@@ -1164,7 +1164,7 @@ weft.action({
 
 	// config check invalid lua -> exit 1
 	badCfg := filepath.Join(t.TempDir(), "bad.lua")
-	_ = os.WriteFile(badCfg, []byte("weft.bind("), 0o644)
+	_ = os.WriteFile(badCfg, []byte("dr.bind("), 0o644)
 	if code := app.Run(context.Background(), []string{"config", "check", badCfg}); code != ExitError {
 		t.Fatalf("bad config check exit = %d, want %d", code, ExitError)
 	}
@@ -1218,11 +1218,11 @@ weft.action({
 	}
 
 	stdout.Reset()
-	if code := app.Run(context.Background(), []string{"api", "call", "custom.echo", "count=42", "ok=true", "name=weft", "--json"}); code != ExitOK {
+	if code := app.Run(context.Background(), []string{"api", "call", "custom.echo", "count=42", "ok=true", "name=dr", "--json"}); code != ExitOK {
 		t.Fatalf("api call exit=%d stderr=%s", code, stderr.String())
 	}
 	var echoed map[string]any
-	if err := json.Unmarshal(stdout.Bytes(), &echoed); err != nil || echoed["count"] != float64(42) || echoed["ok"] != true || echoed["name"] != "weft" {
+	if err := json.Unmarshal(stdout.Bytes(), &echoed); err != nil || echoed["count"] != float64(42) || echoed["ok"] != true || echoed["name"] != "dr" {
 		t.Fatalf("unexpected api call result: %s", stdout.String())
 	}
 
@@ -1250,7 +1250,7 @@ weft.action({
 }
 
 func TestCompletionSkillTerminfoAndServerHooks(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, nil)
 
 	// completion bash/zsh/fish
@@ -1266,18 +1266,18 @@ func TestCompletionSkillTerminfoAndServerHooks(t *testing.T) {
 
 	// skill show, __internal skill, skill setup, skill remove
 	stdout.Reset()
-	if code := app.Run(context.Background(), []string{"skill", "show"}); code != ExitOK || !strings.Contains(stdout.String(), "Weft CLI Guide") {
+	if code := app.Run(context.Background(), []string{"skill", "show"}); code != ExitOK || !strings.Contains(stdout.String(), "DR Terminal CLI Guide") {
 		t.Fatalf("skill show unexpected (code=%d): %s", code, stdout.String())
 	}
 	stdout.Reset()
-	if code := app.Run(context.Background(), []string{"__internal", "skill"}); code != ExitOK || !strings.Contains(stdout.String(), "Weft CLI Guide") {
+	if code := app.Run(context.Background(), []string{"__internal", "skill"}); code != ExitOK || !strings.Contains(stdout.String(), "DR Terminal CLI Guide") {
 		t.Fatalf("__internal skill unexpected (code=%d)", code)
 	}
 	stdout.Reset()
 	if code := app.Run(context.Background(), []string{"skill", "setup", "--json"}); code != ExitOK {
 		t.Fatalf("skill setup exit=%d stderr=%s", code, stderr.String())
 	}
-	skillPath := filepath.Join(app.Env("WEFT_SKILL_DIR"), "SKILL.md")
+	skillPath := filepath.Join(app.Env("DR_SKILL_DIR"), "SKILL.md")
 	if _, err := os.Stat(skillPath); err != nil {
 		t.Fatalf("expected skill file at %s: %v", skillPath, err)
 	}
@@ -1319,20 +1319,38 @@ func TestCompletionSkillTerminfoAndServerHooks(t *testing.T) {
 }
 
 func TestAutostartHookOnMissingSocket(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	missingSock := filepath.Join(filepath.Dir(srv.socketPath), "autostart.sock")
 
 	app, stdout, stderr := newTestApp(t, nil, map[string]string{
-		"WEFT_SOCKET": missingSock,
+		"DR_SOCKET": missingSock,
 	})
 
 	startCalled := false
 	app.ServerHooks.StartDaemon = func(_ context.Context, opts ServerRunOptions) (ServerStartInfo, error) {
 		startCalled = true
-		// Symlink missingSock to our running fake server so the retry dial succeeds.
-		if err := os.Symlink(srv.socketPath, opts.SocketPath); err != nil {
+		// Forward missingSock to our running fake server so the retry dial
+		// succeeds (a symlink would need a privilege on Windows).
+		ln, err := net.Listen("unix", opts.SocketPath)
+		if err != nil {
 			return ServerStartInfo{}, err
 		}
+		t.Cleanup(func() { _ = ln.Close() })
+		go func() {
+			for {
+				in, err := ln.Accept()
+				if err != nil {
+					return
+				}
+				out, err := net.Dial("unix", srv.socketPath)
+				if err != nil {
+					_ = in.Close()
+					continue
+				}
+				go func() { _, _ = io.Copy(out, in); _ = out.Close() }()
+				go func() { _, _ = io.Copy(in, out); _ = in.Close() }()
+			}
+		}()
 		return ServerStartInfo{PID: 4242, SocketPath: opts.SocketPath, Started: true}, nil
 	}
 
@@ -1348,7 +1366,7 @@ func TestAutostartHookOnMissingSocket(t *testing.T) {
 }
 
 func TestCopyAndForwardAndEvents(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, nil)
 
 	// Register host alias for cp
@@ -1438,7 +1456,7 @@ func TestCopyAndForwardAndEvents(t *testing.T) {
 		fwdCancel()
 		t.Fatalf("failed to connect to forwarded port %s: %v (stderr=%s)", localAddr, err, stderr.String())
 	}
-	_, _ = fwdConn.Write([]byte("ping-through-weft"))
+	_, _ = fwdConn.Write([]byte("ping-through-dr"))
 	if tc, ok := fwdConn.(*net.TCPConn); ok {
 		_ = tc.CloseWrite()
 	}
@@ -1448,8 +1466,8 @@ func TestCopyAndForwardAndEvents(t *testing.T) {
 	if code := <-fwdDone; code != ExitOK {
 		t.Fatalf("forward exit = %d, stderr=%s", code, stderr.String())
 	}
-	if string(echoed) != "ping-through-weft" {
-		t.Fatalf("forward echoed %q, want %q", string(echoed), "ping-through-weft")
+	if string(echoed) != "ping-through-dr" {
+		t.Fatalf("forward echoed %q, want %q", string(echoed), "ping-through-dr")
 	}
 
 	// events --json with --type filter
@@ -1514,7 +1532,7 @@ func TestDialFuncOverNetPipe(t *testing.T) {
 }
 
 func TestResourceSubcommands(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, nil)
 
 	cmds := [][]string{
@@ -1577,7 +1595,7 @@ func TestParseCopyEndpointWindowsSafety(t *testing.T) {
 }
 
 func TestWaitCommand(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 	app, stdout, stderr := newTestApp(t, srv, nil)
 
 	done := make(chan int, 1)

@@ -22,8 +22,8 @@ func TestInjectZshBashFishAndOptOut(t *testing.T) {
 	if !ok || !strings.HasSuffix(zdot, filepath.Join("zsh")) {
 		t.Fatalf("expected ZDOTDIR injected, got %q", zdot)
 	}
-	if orig, _ := lookupEnv(env, "WEFT_ORIG_ZDOTDIR"); orig != "/custom/zsh" {
-		t.Fatalf("expected WEFT_ORIG_ZDOTDIR preserved, got %q", orig)
+	if orig, _ := lookupEnv(env, "DR_ORIG_ZDOTDIR"); orig != "/custom/zsh" {
+		t.Fatalf("expected DR_ORIG_ZDOTDIR preserved, got %q", orig)
 	}
 	if _, err := os.Stat(filepath.Join(zdot, ".zshrc")); err != nil {
 		t.Fatalf("expected .zshrc materialized: %v", err)
@@ -50,12 +50,12 @@ func TestInjectZshBashFishAndOptOut(t *testing.T) {
 		t.Fatalf("expected fish-data in XDG_DATA_DIRS, got %q", xdg)
 	}
 
-	// Opt-out via WEFT_SHELL_INTEGRATION=0.
-	rawCmd, rawEnv := Inject([]string{"/bin/zsh"}, []string{"WEFT_SHELL_INTEGRATION=0"})
+	// Opt-out via DR_SHELL_INTEGRATION=0.
+	rawCmd, rawEnv := Inject([]string{"/bin/zsh"}, []string{"DR_SHELL_INTEGRATION=0"})
 	if len(rawCmd) != 1 {
 		t.Fatalf("unexpected cmd: %v", rawCmd)
 	}
-	if got, _ := lookupEnv(rawEnv, "WEFT_HAS_ORIG_ZDOTDIR"); got != "" {
+	if got, _ := lookupEnv(rawEnv, "DR_HAS_ORIG_ZDOTDIR"); got != "" {
 		t.Fatalf("expected no injection when opted out, got env %v", rawEnv)
 	}
 }

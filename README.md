@@ -1,101 +1,91 @@
-# Weft (NSGo Terminal Multiplexer)
+# DR Terminal
 
 <p align="center">
   <strong>English</strong> |
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-A cross-platform, server-client terminal emulator and persistent multiplexer built with [NSGo](https://github.com/nsgo-dev/nsgo) and `libghostty-vt`.
+A Windows terminal emulator and persistent multiplexer, built in pure Go with [NSGo](https://github.com/nsgo-dev/nsgo) and `libghostty-vt`.
 
 ## Highlights
 
-- **Server-Client Persistence**: A background `weft` daemon owns PTYs, sessions, tabs, binary split trees, floating layers, scrollback snapshots, and live `base/terminal.Mirror` streams. Close or restart any client without interrupting running shells, builds, or AI coding agents.
-- **Native Everywhere (Pure Go, Zero cgo)**: Native GUI on **macOS, Windows, Linux, iOS, Android arm64, and Web/WASM** with desktop Quick Terminal + Menu Bar tray and touch-native iOS/Android pairing via QR code (`weft pair open`).
-- **AI Agent Mission Control**:
-  - Automatic Shell Integration (zsh, bash, fish) with OSC 133 prompt marks and OSC 7 CWD reporting.
-  - Native OSC 7501 Program Status (`working`, `blocked`, `error`, `done`, `idle`), OSC 7577 Resume Records, OSC 99 / 9 / 777 notifications, and OSC 26 progress indicators.
-  - Native hooks & live status tracking for **Claude Code, Codex CLI, and Gemini CLI** (`weft agent hooks install all`).
-  - **FIFO Prompt Queue** (`weft send --submit` + Desktop Inspector & Mobile Queue composer) so follow-up prompts wait safely while an agent is working or awaiting approval.
-  - **Multi-Agent Inbox** (`weft agent message` / `weft agent inbox`), `Cmd+Shift+U` unread alert jump, and one-tap approval bars on desktop & mobile.
-- **Built-in Split Panes & Link Routing**: Open localhost URLs and local files directly inside native **Browser (`core.WebView`)**, **Live Git Diff**, **Markdown Preview**, and **File Viewer** split panes via `weft browser|diff|markdown|view`, clicking terminal links, or Finder/Dock file opens.
-- **Workspace Recipes & Config Import**: Save and restore multi-pane workspace layouts (`weft recipe save|open`), import existing **Ghostty, Kitty, or Alacritty** configs (`weft import ghostty`), and run diagnostics with `weft config doctor`.
-- **Lua 5.1 Configuration & Remote Transport**: Sandboxed `init.lua` with modal chord keymaps, custom actions, `allow_remote_control` guard, Unix/TCP/WebSocket/SSH transport, `weft server install ssh://`, `weft cp`, and `weft forward`.
+- **Made for Windows 11**: Windows 11 caption buttons with Snap Layouts, the Mica backdrop, and inline input method composition. The input method's candidate window stays at the cursor while you type.
+- **Persistent sessions**: A background `dr` server owns the terminals, sessions, tabs, split panes, floating panes and scrollback. Close or restart the window without stopping running shells, builds or AI coding agents.
+- **PowerShell, cmd and POSIX shells**: New panes start pwsh, then Windows PowerShell, then `%COMSPEC%`. Git Bash, WSL or any other program can run in a pane. `dr exec` runs a command in a live pane in that pane's own shell language and returns its output and exit code.
+- **AI agent mission control**:
+  - OSC 7501 program status (`working`, `blocked`, `error`, `done`, `idle`), OSC 7577 resume records, OSC 99 / 9 / 777 notifications and OSC 26 progress.
+  - Hooks and live status for **Claude Code, Codex CLI and Gemini CLI** (`dr agent hooks install all`).
+  - A FIFO prompt queue (`dr send --submit`) holds follow-up prompts while an agent is working or waiting for approval.
+  - A multi-agent inbox (`dr agent message` / `dr agent inbox`).
+- **Built-in panes**: Browser, live Git diff, Markdown preview and file viewer panes (`dr browser|diff|markdown|view`), also opened by clicking terminal links.
+- **Recipes and config import**: Save and restore pane layouts (`dr recipe save|open`), import Ghostty, Kitty or Alacritty configs (`dr import ghostty`), and run diagnostics with `dr config doctor`.
+- **Lua 5.1 configuration**: A sandboxed `init.lua` with modal chord keymaps and custom actions (`dr.bind`, `dr.action`, `dr.mode`). Clients connect over a local socket, TCP, WebSocket or SSH.
 
-## Install
+## Build and run
 
-### Prebuilt CLI (macOS / Linux)
+You need [Go](https://go.dev/dl/) (see `go.mod` for the version). No C compiler is needed.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/nsgo-dev/weft-app/main/scripts/install.sh | sh
+```powershell
+.\scripts\build.ps1          # builds dist\dr-terminal.exe (the app) and dist\dr.exe (the CLI)
+.\scripts\build.ps1 -Run     # builds, then starts the app on its own
+.\scripts\build.ps1 -Test    # vet and tests
 ```
 
-### Build from Source
+Or directly with Go:
 
-```sh
-make install-cli          # builds pure-Go weft CLI and installs to ~/.local/bin/weft
-make doctor               # verify daemon, shell integration, terminfo, and agent hooks
+```powershell
+go run ./apps/terminal --standalone    # the app, without the background server
+go build -o dist\dr.exe ./cmd/dr       # the CLI
 ```
 
-### Run Native GUI App
+`--standalone` runs the app without connecting to or starting the background server. Without it, the app uses the server, starting one if none is running.
 
-```sh
-cd apps/terminal
-go tool nsgo dev
+## CLI quick reference
+
+```powershell
+# Sessions, splits and running commands in panes
+dr server start
+dr new dev
+dr split --split=right -- npm run dev
+dr exec -- go test ./...                  # runs in an existing shell pane and returns its exit code
+dr run --wait --keep-open -- go test ./... # keeps the pane open after the command finishes
+
+# AI agents, the prompt queue and messages between agents
+dr agent hooks install all                # wires Claude Code, Codex CLI and Gemini CLI hooks
+dr send --submit "run the full test suite"
+dr agent message --from reviewer "tests passed"
+
+# Built-in panes, recipes and config import
+dr browser http://127.0.0.1:4321
+dr diff
+dr markdown README.md
+dr recipe save dev-stack
+dr import ghostty --write
 ```
 
-## CLI Quick Reference
-
-```sh
-# Sessions, splits, and in-pane execution
-weft server start
-weft new dev
-weft split --split=right -- npm run dev
-weft exec -- go test ./...                  # run inside existing shell pane + capture exit code
-weft run --wait --keep-open -- make test    # keep scrollback open after command finishes
-
-# AI agents, prompt queue, and peer messaging
-weft agent hooks install all                # wire Claude Code, Codex CLI, and Gemini CLI hooks
-weft send --submit "run the full test suite"
-weft agent message --from reviewer "tests passed"
-weft pair open                              # print QR code for iOS / Android pairing
-
-# Built-in panes, recipes, and config migration
-weft browser http://127.0.0.1:4321
-weft diff
-weft markdown README.md
-weft recipe save dev-stack
-weft import ghostty --write
-```
-
-## Monorepo Structure
+## Repository layout
 
 ```
 .
 ├── pkg/
-│   ├── protocol/      # JSON-RPC control protocol, binary mirror/data frames, Weft schema
-│   ├── layout/        # Binary split tree & floating layer layout engine
-│   ├── osc/           # Streaming OSC 7501 / 7577 / 99 / 26 / 9 / 777 / 7 / 0 / 2 parser
-│   ├── shellint/      # Auto-injected zsh / bash / fish shell integration (OSC 133 + OSC 7)
-│   ├── sysinfo/       # Live Git branch/dirty & listening port inspection
-│   ├── config/        # Sandboxed Lua 5.1 init.lua engine, recipes, Ghostty/Kitty/Alacritty import
-│   ├── server/        # Persistent Weft server daemon, PTYs, scrollback snapshots, prompt queue
-│   ├── client/        # Multi-transport client (Unix / TCP / WebSocket / SSH) & MirrorConn
-│   └── cli/           # Complete Weft CLI with shell completions and agent skill guide
-├── cmd/weft/          # Unified Weft CLI & headless server binary
-├── apps/
-│   ├── terminal/      # Cross-platform NSGo GUI app (macOS, Windows, Linux, iOS, Android, Web)
-│   └── website/       # Official bilingual website (nsgo-website / TanStack Start + Solid + Bun)
-├── scripts/install.sh # POSIX installer with SHA-256 verification
-└── docs/public/{en,zh}# Bilingual documentation
+│   ├── protocol/    # JSON-RPC control protocol, binary mirror/data frames, schema types
+│   ├── layout/      # Split-tree and floating-pane layout engine
+│   ├── osc/         # Streaming OSC 7501 / 7577 / 99 / 26 / 9 / 777 / 7 / 0 / 2 parser
+│   ├── shellint/    # Shell integration for zsh / bash / fish (OSC 133 + OSC 7)
+│   ├── sysinfo/     # Git branch/dirty state and listening ports
+│   ├── config/      # Sandboxed Lua 5.1 init.lua engine, recipes, config import
+│   ├── server/      # Persistent server: terminals, scrollback snapshots, prompt queue
+│   ├── client/      # Client over a local socket, TCP, WebSocket or SSH, and MirrorConn
+│   └── cli/         # The dr CLI, shell completions and the agent skill guide
+├── cmd/dr/          # dr: the CLI and the headless server
+├── apps/terminal/   # The NSGo app
+├── scripts/build.ps1
+└── docs/public/{en,zh}
 ```
 
-## Development & Tests
+## Origin
 
-```sh
-make test-all       # 4-platform zero-cgo go vet + -race package/CLI tests + NSGo headless tests
-make test-macos     # Native macOS visual acceptance suite
-make website        # Build and typecheck bilingual website
-```
+DR Terminal began as a fork of [nsgo-dev/weft-app](https://github.com/nsgo-dev/weft-app) (MIT) and is developed independently, for Windows only. Fixes to NSGo itself go upstream to [nsgo-dev/nsgo](https://github.com/nsgo-dev/nsgo).
 
 ## License
 

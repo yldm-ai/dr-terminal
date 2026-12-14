@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func (s *runState) cmdFocus(ctx context.Context, args []string) error {
@@ -259,10 +259,10 @@ func (s *runState) cmdZoom(ctx context.Context, args []string) error {
 
 func (s *runState) cmdMove(ctx context.Context, args []string) error {
 	var (
-		beside     string
-		splitDir   string
-		targetWin  string
-		floatFlag  bool
+		beside    string
+		splitDir  string
+		targetWin string
+		floatFlag bool
 	)
 	parsed, err := s.parseCommandFlags(args, []flagDef{
 		{name: "beside", kind: flagString, onString: func(v string) { beside = v }},

@@ -7,9 +7,9 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
 )
 
 // View renders the Liquid Glass Command Snippets & Workflows library modal.
@@ -276,7 +276,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 													},
 												},
 												core.View{
-													TestID: "snippet-save-btn",
+													TestID:  "snippet-save-btn",
 													OnPress: func(core.PressEvent) { saveNew() },
 													Style: core.Style{
 														Height:         core.Pt(28),
@@ -451,16 +451,16 @@ func (v View) Render(cx *core.Scope) core.Node {
 func snippetField(p theme.ChromePalette, testID, placeholder string, val func() string, onChange func(string), onSubmit func(), grow float32) core.Node {
 	return core.View{
 		Style: core.Style{
-			FlexGrow:     grow,
-			Height:       core.Pt(32),
-			Padding:      core.Symmetric(0, 10),
-			CornerRadius: 7,
-			BorderCurve:  core.BorderCurveContinuous,
-			Background:   p.InputBG,
-			BorderWidth:  1,
-			BorderColor:  p.Hairline,
+			FlexGrow:       grow,
+			Height:         core.Pt(32),
+			Padding:        core.Symmetric(0, 10),
+			CornerRadius:   7,
+			BorderCurve:    core.BorderCurveContinuous,
+			Background:     p.InputBG,
+			BorderWidth:    1,
+			BorderColor:    p.Hairline,
 			JustifyContent: core.JustifyCenter,
-			FocusWithin:  &core.Style{BorderColor: theme.WithAlpha(p.Accent, 0.7)},
+			FocusWithin:    &core.Style{BorderColor: theme.WithAlpha(p.Accent, 0.7)},
 		},
 		Children: []core.Node{
 			core.Input{
@@ -609,9 +609,9 @@ func (v View) renderMobile(
 						StyleFunc: func() core.Style {
 							p := store.Palette()
 							return core.Style{
-								Padding:      core.Symmetric(10, 16),
-								Background:   p.WindowBG,
-								FlexShrink:   core.NoShrink,
+								Padding:    core.Symmetric(10, 16),
+								Background: p.WindowBG,
+								FlexShrink: core.NoShrink,
 							}
 						},
 						Children: []core.Node{

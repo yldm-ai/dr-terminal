@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func waitForEvent(t *testing.T, ch <-chan protocol.Event, wantType string, timeout time.Duration) protocol.Event {
@@ -83,7 +83,7 @@ func TestPairingEndToEndFlowAndRevocation(t *testing.T) {
 	boot, err := host.Bootstrap(ctx, client.BootstrapParams{
 		Label:           "work",
 		CreateIfMissing: true,
-		Command:         []string{"/bin/sh"},
+		Command:         []string{"cmd.exe"},
 	})
 	if err != nil {
 		t.Fatalf("host Bootstrap: %v", err)
@@ -189,14 +189,12 @@ func TestPairingEndToEndFlowAndRevocation(t *testing.T) {
 		t.Fatalf("unexpected retry poll response: %+v", retryPoll)
 	}
 
-	// Verify persistence file permissions (0600) and redacted public list.
+	// Verify the persistence file and redacted public list. Windows has no
+	// Unix permission bits: the file is kept private by the ACL of the
+	// user's profile directory the state lives in.
 	persistPath := filepath.Join(srv.stateDir, "paired_devices.json")
-	fi, err := os.Stat(persistPath)
-	if err != nil {
+	if _, err := os.Stat(persistPath); err != nil {
 		t.Fatalf("stat paired_devices.json: %v", err)
-	}
-	if fi.Mode().Perm() != 0o600 {
-		t.Fatalf("paired_devices.json perm = %o, want 0600", fi.Mode().Perm())
 	}
 
 	devices, err := host.PairingList(ctx)
@@ -241,11 +239,11 @@ func TestPairingEndToEndFlowAndRevocation(t *testing.T) {
 	}
 	defer phoneTerm.Close()
 
-	if err := phone.TerminalWrite(ctx, boot.Session.SessionID, blkID, []byte("echo WEFT_PAIRING_LIVE_OK\n")); err != nil {
+	if err := phone.TerminalWrite(ctx, boot.Session.SessionID, blkID, []byte("echo DR_PAIRING_LIVE_OK\n")); err != nil {
 		t.Fatalf("phone TerminalWrite: %v", err)
 	}
 	waitUntil(t, 5*time.Second, "live PTY output on paired mobile mirror", func() bool {
-		return strings.Contains(phoneTerm.Text(), "WEFT_PAIRING_LIVE_OK")
+		return strings.Contains(phoneTerm.Text(), "DR_PAIRING_LIVE_OK")
 	})
 
 	// 7. Revoke paired device -> live connection closes immediately & reconnection is rejected.

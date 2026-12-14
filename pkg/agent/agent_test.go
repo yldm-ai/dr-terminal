@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func TestIdentifyFromCommandAndTitle(t *testing.T) {
@@ -148,7 +148,7 @@ func TestInstallHooksIdempotent(t *testing.T) {
 	if err := os.WriteFile(claudePath, []byte(`{"theme":"dark","hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo hi"}]}]}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	res1, err := InstallHooks(KindClaude, InstallOptions{Path: claudePath, WeftBin: "weft"})
+	res1, err := InstallHooks(KindClaude, InstallOptions{Path: claudePath, DrBin: "dr"})
 	if err != nil {
 		t.Fatalf("InstallHooks claude 1: %v", err)
 	}
@@ -158,7 +158,7 @@ func TestInstallHooksIdempotent(t *testing.T) {
 	if !strings.Contains(res1.Preview, `"theme": "dark"`) || !strings.Contains(res1.Preview, "echo hi") {
 		t.Fatalf("existing settings/hooks must be preserved:\n%s", res1.Preview)
 	}
-	res2, err := InstallHooks(KindClaude, InstallOptions{Path: claudePath, WeftBin: "weft"})
+	res2, err := InstallHooks(KindClaude, InstallOptions{Path: claudePath, DrBin: "dr"})
 	if err != nil {
 		t.Fatalf("InstallHooks claude 2: %v", err)
 	}
@@ -171,11 +171,11 @@ func TestInstallHooksIdempotent(t *testing.T) {
 	if err := os.WriteFile(codexPath, []byte("model = \"o3\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cres1, err := InstallHooks(KindCodex, InstallOptions{Path: codexPath, WeftBin: "weft"})
+	cres1, err := InstallHooks(KindCodex, InstallOptions{Path: codexPath, DrBin: "dr"})
 	if err != nil || !cres1.Changed {
 		t.Fatalf("InstallHooks codex 1: res=%+v err=%v", cres1, err)
 	}
-	cres2, err := InstallHooks(KindCodex, InstallOptions{Path: codexPath, WeftBin: "weft"})
+	cres2, err := InstallHooks(KindCodex, InstallOptions{Path: codexPath, DrBin: "dr"})
 	if err != nil || cres2.Changed {
 		t.Fatalf("InstallHooks codex 2 should be idempotent: res=%+v err=%v", cres2, err)
 	}
@@ -201,8 +201,8 @@ func TestInstallHooksIdempotent(t *testing.T) {
 	if err != nil || !uRes.Changed {
 		t.Fatalf("UninstallHooks claude: res=%+v err=%v", uRes, err)
 	}
-	if !strings.Contains(uRes.Preview, "echo hi") || strings.Contains(uRes.Preview, "weft status") {
-		t.Fatalf("uninstall should keep user hook and remove weft hooks:\n%s", uRes.Preview)
+	if !strings.Contains(uRes.Preview, "echo hi") || strings.Contains(uRes.Preview, "dr status") {
+		t.Fatalf("uninstall should keep user hook and remove dr hooks:\n%s", uRes.Preview)
 	}
 	if st := InspectHooks(KindClaude, InstallOptions{Path: claudePath}); st.Installed {
 		t.Fatalf("expected claude hooks uninstalled, got %+v", st)
@@ -213,6 +213,6 @@ func TestInstallHooksIdempotent(t *testing.T) {
 		t.Fatalf("UninstallHooks codex: res=%+v err=%v", cuRes, err)
 	}
 	if !strings.Contains(cuRes.Preview, `model = "o3"`) || strings.Contains(cuRes.Preview, "notify") {
-		t.Fatalf("codex uninstall should preserve model setting and remove weft notify:\n%s", cuRes.Preview)
+		t.Fatalf("codex uninstall should preserve model setting and remove dr notify:\n%s", cuRes.Preview)
 	}
 }

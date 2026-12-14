@@ -7,14 +7,14 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
-	"github.com/nsgo-dev/weft-app/pkg/layout"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/pkg/layout"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// View renders the unified Weft title/tab bar inside the elevated workspace card:
+// View renders the unified DR Terminal title/tab bar inside the elevated workspace card:
 // smooth traffic-light clearance as sidebar slides, keyed core.Each tabs with a
 // spring-gliding Follow pill, Rex-style hover split-tree preview, and grouped right actions.
 type View struct {

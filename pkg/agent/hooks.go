@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// HookStatus describes the current installation state of Weft hooks for an agent.
+// HookStatus describes the current installation state of DR Terminal hooks for an agent.
 type HookStatus struct {
 	Agent         Kind   `json:"agent"`
 	Name          string `json:"name"`
@@ -17,16 +17,16 @@ type HookStatus struct {
 	Path          string `json:"path,omitempty"`
 	ConfigExists  bool   `json:"config_exists"`
 	Installed     bool   `json:"installed"`
-	WeftInPath    bool   `json:"weft_in_path"`
-	WeftPath      string `json:"weft_path,omitempty"`
+	DrInPath      bool   `json:"dr_in_path"`
+	DrPath        string `json:"dr_path,omitempty"`
 	Note          string `json:"note,omitempty"`
 }
 
 // InstallOptions configures agent hook installation.
 type InstallOptions struct {
-	WeftBin string
-	Path    string // Optional explicit config file path override (useful for tests).
-	DryRun  bool
+	DrBin  string
+	Path   string // Optional explicit config file path override (useful for tests).
+	DryRun bool
 }
 
 // InstallResult reports the outcome of installing or previewing hooks for one agent.
@@ -59,27 +59,27 @@ func DefaultConfigPath(kind Kind) (string, error) {
 }
 
 // RenderHookConfig returns a ready-to-paste hook configuration snippet for kind.
-func RenderHookConfig(kind Kind, weftBin string) (string, error) {
-	if strings.TrimSpace(weftBin) == "" {
-		weftBin = "weft"
+func RenderHookConfig(kind Kind, drBin string) (string, error) {
+	if strings.TrimSpace(drBin) == "" {
+		drBin = "dr"
 	}
 	switch kind {
 	case KindClaude:
-		doc := map[string]any{"hooks": claudeHookSpec(weftBin)}
+		doc := map[string]any{"hooks": claudeHookSpec(drBin)}
 		raw, err := json.MarshalIndent(doc, "", "  ")
 		return string(raw) + "\n", err
 	case KindGemini:
-		doc := map[string]any{"hooks": geminiHookSpec(weftBin)}
+		doc := map[string]any{"hooks": geminiHookSpec(drBin)}
 		raw, err := json.MarshalIndent(doc, "", "  ")
 		return string(raw) + "\n", err
 	case KindCodex:
-		return fmt.Sprintf("# Add to ~/.codex/config.toml\nnotify = [%q, \"status\", \"done\", \"--agent\", \"codex\"]\n", weftBin), nil
+		return fmt.Sprintf("# Add to ~/.codex/config.toml\nnotify = [%q, \"status\", \"done\", \"--agent\", \"codex\"]\n", drBin), nil
 	default:
 		return "", fmt.Errorf("agent %q has no static hook template (detected automatically from terminal output)", kind)
 	}
 }
 
-// InstallHooks idempotently merges Weft status hooks into the agent's config file.
+// InstallHooks idempotently merges DR Terminal status hooks into the agent's config file.
 func InstallHooks(kind Kind, opts InstallOptions) (InstallResult, error) {
 	info, ok := Lookup(string(kind))
 	if !ok {
@@ -92,9 +92,9 @@ func InstallHooks(kind Kind, opts InstallOptions) (InstallResult, error) {
 			Note:  "Zero-config live detection is built in; no hook file needed.",
 		}, nil
 	}
-	weftBin := strings.TrimSpace(opts.WeftBin)
-	if weftBin == "" {
-		weftBin = "weft"
+	drBin := strings.TrimSpace(opts.DrBin)
+	if drBin == "" {
+		drBin = "dr"
 	}
 	cfgPath := strings.TrimSpace(opts.Path)
 	if cfgPath == "" {
@@ -107,17 +107,17 @@ func InstallHooks(kind Kind, opts InstallOptions) (InstallResult, error) {
 
 	switch info.Kind {
 	case KindClaude:
-		return installJSONHooks(info, cfgPath, claudeHookSpec(weftBin), opts.DryRun)
+		return installJSONHooks(info, cfgPath, claudeHookSpec(drBin), opts.DryRun)
 	case KindGemini:
-		return installJSONHooks(info, cfgPath, geminiHookSpec(weftBin), opts.DryRun)
+		return installJSONHooks(info, cfgPath, geminiHookSpec(drBin), opts.DryRun)
 	case KindCodex:
-		return installCodexTOMLHook(info, cfgPath, weftBin, opts.DryRun)
+		return installCodexTOMLHook(info, cfgPath, drBin, opts.DryRun)
 	default:
 		return InstallResult{}, fmt.Errorf("hook installation unsupported for %q", info.Kind)
 	}
 }
 
-func claudeHookSpec(weftBin string) map[string][]any {
+func claudeHookSpec(drBin string) map[string][]any {
 	entry := func(cmd string, matcher string) any {
 		m := map[string]any{
 			"hooks": []any{
@@ -133,14 +133,14 @@ func claudeHookSpec(weftBin string) map[string][]any {
 		return m
 	}
 	return map[string][]any{
-		"UserPromptSubmit": {entry(weftBin+" status working --agent claude", "")},
-		"PreToolUse":       {entry(weftBin+" status working --agent claude", "")},
-		"Notification":     {entry(weftBin+" status blocked --agent claude \"Approval needed\"", "permission_prompt|elicitation_dialog")},
-		"Stop":             {entry(weftBin+" status done --agent claude", "")},
+		"UserPromptSubmit": {entry(drBin+" status working --agent claude", "")},
+		"PreToolUse":       {entry(drBin+" status working --agent claude", "")},
+		"Notification":     {entry(drBin+" status blocked --agent claude \"Approval needed\"", "permission_prompt|elicitation_dialog")},
+		"Stop":             {entry(drBin+" status done --agent claude", "")},
 	}
 }
 
-func geminiHookSpec(weftBin string) map[string][]any {
+func geminiHookSpec(drBin string) map[string][]any {
 	entry := func(cmd string) any {
 		return map[string]any{
 			"hooks": []any{
@@ -152,9 +152,9 @@ func geminiHookSpec(weftBin string) map[string][]any {
 		}
 	}
 	return map[string][]any{
-		"BeforeTool":   {entry(weftBin + " status working --agent gemini")},
-		"Notification": {entry(weftBin + " status blocked --agent gemini \"Approval needed\"")},
-		"AfterAgent":   {entry(weftBin + " status done --agent gemini")},
+		"BeforeTool":   {entry(drBin + " status working --agent gemini")},
+		"Notification": {entry(drBin + " status blocked --agent gemini \"Approval needed\"")},
+		"AfterAgent":   {entry(drBin + " status done --agent gemini")},
 	}
 }
 
@@ -240,8 +240,8 @@ func hasHookCommand(list []any, targetCmd string) bool {
 	return false
 }
 
-func installCodexTOMLHook(info Info, cfgPath, weftBin string, dryRun bool) (InstallResult, error) {
-	line := fmt.Sprintf("notify = [%q, \"status\", \"done\", \"--agent\", \"codex\"]", weftBin)
+func installCodexTOMLHook(info Info, cfgPath, drBin string, dryRun bool) (InstallResult, error) {
+	line := fmt.Sprintf("notify = [%q, \"status\", \"done\", \"--agent\", \"codex\"]", drBin)
 	var existing string
 	if raw, err := os.ReadFile(cfgPath); err == nil {
 		existing = string(raw)
@@ -249,7 +249,7 @@ func installCodexTOMLHook(info Info, cfgPath, weftBin string, dryRun bool) (Inst
 		return InstallResult{}, err
 	}
 
-	// Idempotent check: already contains a weft status notify hook.
+	// Idempotent check: already contains a dr status notify hook.
 	for _, l := range strings.Split(existing, "\n") {
 		trim := strings.TrimSpace(l)
 		if strings.HasPrefix(trim, "notify") && strings.Contains(trim, "status") && strings.Contains(trim, "codex") {
@@ -260,7 +260,7 @@ func installCodexTOMLHook(info Info, cfgPath, weftBin string, dryRun bool) (Inst
 				Changed: false,
 				DryRun:  dryRun,
 				Preview: existing,
-				Note:    "Weft notify hook already present.",
+				Note:    "DR Terminal notify hook already present.",
 			}, nil
 		}
 		if strings.HasPrefix(trim, "notify") && strings.Contains(trim, "=") {
@@ -284,7 +284,7 @@ func installCodexTOMLHook(info Info, cfgPath, weftBin string, dryRun bool) (Inst
 		}
 		next.WriteByte('\n')
 	}
-	next.WriteString("# Weft agent status hook\n")
+	next.WriteString("# DR Terminal agent status hook\n")
 	next.WriteString(line)
 	next.WriteByte('\n')
 
@@ -308,24 +308,24 @@ func installCodexTOMLHook(info Info, cfgPath, weftBin string, dryRun bool) (Inst
 	return res, nil
 }
 
-// InspectHooks reports whether Weft hooks are installed for kind and whether the
-// weft binary is reachable on PATH.
+// InspectHooks reports whether DR Terminal hooks are installed for kind and whether the
+// dr binary is reachable on PATH.
 func InspectHooks(kind Kind, opts InstallOptions) HookStatus {
 	info, ok := Lookup(string(kind))
 	if !ok {
 		return HookStatus{Agent: kind, Note: fmt.Sprintf("unknown agent %q", kind)}
 	}
-	weftBin := strings.TrimSpace(opts.WeftBin)
-	if weftBin == "" {
-		weftBin = "weft"
+	drBin := strings.TrimSpace(opts.DrBin)
+	if drBin == "" {
+		drBin = "dr"
 	}
-	weftPath, lookErr := exec.LookPath(weftBin)
+	drPath, lookErr := exec.LookPath(drBin)
 	st := HookStatus{
 		Agent:         info.Kind,
 		Name:          info.Name,
 		SupportsHooks: info.SupportsHooks,
-		WeftInPath:    lookErr == nil,
-		WeftPath:      weftPath,
+		DrInPath:      lookErr == nil,
+		DrPath:        drPath,
 	}
 	if !info.SupportsHooks {
 		st.Note = "Zero-config live detection built in"
@@ -351,7 +351,7 @@ func InspectHooks(kind Kind, opts InstallOptions) HookStatus {
 				for _, listAny := range hooksMap {
 					if list, ok := listAny.([]any); ok {
 						for _, item := range list {
-							if isWeftHookCommand(extractHookCommand(item), string(info.Kind)) {
+							if isDrHookCommand(extractHookCommand(item), string(info.Kind)) {
 								st.Installed = true
 								return st
 							}
@@ -372,7 +372,7 @@ func InspectHooks(kind Kind, opts InstallOptions) HookStatus {
 	return st
 }
 
-// UninstallHooks removes only Weft-managed status hooks from the agent's config file,
+// UninstallHooks removes only DR Terminal-managed status hooks from the agent's config file,
 // preserving all other user settings and hooks untouched.
 func UninstallHooks(kind Kind, opts InstallOptions) (InstallResult, error) {
 	info, ok := Lookup(string(kind))
@@ -417,7 +417,7 @@ func UninstallHooks(kind Kind, opts InstallOptions) (InstallResult, error) {
 			}
 			kept := make([]any, 0, len(list))
 			for _, item := range list {
-				if isWeftHookCommand(extractHookCommand(item), string(info.Kind)) {
+				if isDrHookCommand(extractHookCommand(item), string(info.Kind)) {
 					changed = true
 					continue
 				}
@@ -452,7 +452,7 @@ func UninstallHooks(kind Kind, opts InstallOptions) (InstallResult, error) {
 		changed := false
 		for i := 0; i < len(lines); i++ {
 			trim := strings.TrimSpace(lines[i])
-			if trim == "# Weft agent status hook" && i+1 < len(lines) {
+			if trim == "# DR Terminal agent status hook" && i+1 < len(lines) {
 				nextTrim := strings.TrimSpace(lines[i+1])
 				if strings.HasPrefix(nextTrim, "notify") && strings.Contains(nextTrim, "status") && strings.Contains(nextTrim, "codex") {
 					changed = true
@@ -483,7 +483,7 @@ func UninstallHooks(kind Kind, opts InstallOptions) (InstallResult, error) {
 	}
 }
 
-func isWeftHookCommand(cmd, agentKey string) bool {
+func isDrHookCommand(cmd, agentKey string) bool {
 	low := strings.ToLower(strings.TrimSpace(cmd))
 	return strings.Contains(low, "status ") && strings.Contains(low, "--agent "+strings.ToLower(agentKey))
 }

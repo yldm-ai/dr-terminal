@@ -3,7 +3,7 @@ package state
 import (
 	"testing"
 
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/i18n"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/i18n"
 )
 
 func TestPersistedSettingsRoundTrip(t *testing.T) {
@@ -55,7 +55,7 @@ func TestPortBrowserTarget(t *testing.T) {
 		wantURL   string
 	}{
 		{"local", 3000, "localhost:3000", "http://127.0.0.1:3000"},
-		{"unix:///tmp/weft.sock", 5173, "localhost:5173", "http://127.0.0.1:5173"},
+		{"unix:///tmp/dr.sock", 5173, "localhost:5173", "http://127.0.0.1:5173"},
 		{"ssh://devbox", 8080, "localhost:8080", "http://127.0.0.1:8080"},
 		{"ws://127.0.0.1:7502", 4321, "localhost:4321", "http://127.0.0.1:4321"},
 		{"ws://192.168.1.50:7502", 3000, "192.168.1.50:3000", "http://192.168.1.50:3000"},

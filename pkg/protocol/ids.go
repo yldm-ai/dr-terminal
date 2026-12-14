@@ -2,7 +2,7 @@ package protocol
 
 import "github.com/google/uuid"
 
-// Resource ID prefixes matching Weft wire conventions.
+// Resource ID prefixes matching DR Terminal wire conventions.
 const (
 	PrefixSession = "session:"
 	PrefixWindow  = "window:"

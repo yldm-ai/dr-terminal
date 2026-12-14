@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	winDetachedProcess      = 0x00000008
-	winCreateNewProcessGrp  = 0x00000200
+	winDetachedProcess     = 0x00000008
+	winCreateNewProcessGrp = 0x00000200
 )
 
 func setDetachedProcAttr(cmd *exec.Cmd) {

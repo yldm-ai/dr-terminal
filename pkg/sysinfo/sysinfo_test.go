@@ -16,7 +16,7 @@ import (
 )
 
 func TestListeningPortHelperProcess(t *testing.T) {
-	if os.Getenv("WEFT_TEST_LISTEN_HELPER") != "1" {
+	if os.Getenv("DR_TEST_LISTEN_HELPER") != "1" {
 		return
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -36,7 +36,7 @@ func TestListeningPortsForTreesScopedAndExcludesUnrelated(t *testing.T) {
 	}
 
 	// Open an unrelated TCP listener in the test process itself (simulates both
-	// unrelated local processes and the Weft server's own RPC/WS listener).
+	// unrelated local processes and the DR Terminal server's own RPC/WS listener).
 	unrelatedLn, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("unrelated listen: %v", err)
@@ -44,9 +44,9 @@ func TestListeningPortsForTreesScopedAndExcludesUnrelated(t *testing.T) {
 	defer unrelatedLn.Close()
 	unrelatedPort := unrelatedLn.Addr().(*net.TCPAddr).Port
 
-	// Spawn a child process tagged with WEFT_BLOCK that listens on its own ephemeral TCP port.
+	// Spawn a child process tagged with DR_BLOCK that listens on its own ephemeral TCP port.
 	cmd := exec.Command(os.Args[0], "-test.run=^TestListeningPortHelperProcess$")
-	cmd.Env = append(os.Environ(), "WEFT_TEST_LISTEN_HELPER=1", "WEFT_BLOCK=blk_test_child")
+	cmd.Env = append(os.Environ(), "DR_TEST_LISTEN_HELPER=1", "DR_BLOCK=blk_test_child")
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatalf("StdinPipe: %v", err)
@@ -106,7 +106,7 @@ func TestListeningPortsForTreesScopedAndExcludesUnrelated(t *testing.T) {
 		t.Fatalf("did not discover child listening port %d for pid %d", childPort, childPID)
 	}
 
-	// 2. Fallback parent scan discovers child via WEFT_BLOCK env and excludes parent's own unrelatedPort.
+	// 2. Fallback parent scan discovers child via DR_BLOCK env and excludes parent's own unrelatedPort.
 	fallbackPorts := ListeningPortsForTrees(nil, os.Getpid())
 	sawChild := false
 	for _, pt := range fallbackPorts {

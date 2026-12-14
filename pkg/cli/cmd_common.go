@@ -17,9 +17,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/config"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func (s *runState) cmdNew(ctx context.Context, args []string) error {
@@ -166,15 +166,10 @@ func (s *runState) cmdRun(ctx context.Context, args []string) error {
 		command = parsed.positionals
 	}
 	if len(command) == 0 {
-		return errUsage("run requires a command (e.g. 'weft run -- echo hello')")
+		return errUsage("run requires a command (e.g. 'dr run -- echo hello')")
 	}
 	if keepOpen {
-		quoted := make([]string, len(command))
-		for i, a := range command {
-			quoted[i] = "'" + strings.ReplaceAll(a, "'", "'\\''") + "'"
-		}
-		script := strings.Join(quoted, " ") + `; __ec=$?; printf '\n[process exited %d — press Enter to close]\n' "$__ec"; read _; exit "$__ec"`
-		command = []string{"/bin/sh", "-c", script}
+		command = keepOpenCommand(command)
 	}
 
 	c, err := s.dial(ctx)
@@ -193,7 +188,7 @@ func (s *runState) cmdRun(ctx context.Context, args []string) error {
 	sessID, err := s.resolveSessionID(ctx, c, "")
 	if err != nil {
 		// If no session exists yet and user didn't specify a missing one, create one.
-		if s.global.Session == "" && s.getenv("WEFT_SESSION") == "" && strings.Contains(err.Error(), "no sessions found") {
+		if s.global.Session == "" && s.getenv("DR_SESSION") == "" && strings.Contains(err.Error(), "no sessions found") {
 			view, createErr := c.CreateSession(ctx, client.CreateSessionParams{
 				Label:   label,
 				Command: command,
@@ -541,11 +536,11 @@ func (s *runState) runLuaSnippet(ctx context.Context, script string, actionArgs 
 	}
 	if s.global.Block != "" {
 		blkID = s.global.Block
-	} else if envBlk := s.getenv("WEFT_BLOCK"); envBlk != "" {
+	} else if envBlk := s.getenv("DR_BLOCK"); envBlk != "" {
 		blkID = envBlk
 	}
 
-	wrapped := "weft.action({ name = \"__cli_eval\", run = function(ctx, args)\n" + script + "\nend })\n"
+	wrapped := "dr.action({ name = \"__cli_eval\", run = function(ctx, args)\n" + script + "\nend })\n"
 	mgr, _, err := config.LoadString(wrapped, "<cli>", config.WithDefaults(false), config.WithEvalTimeout(s.global.Timeout))
 	if err != nil {
 		return fmt.Errorf("lua compile error: %w", err)
@@ -691,7 +686,7 @@ func (s *runState) cmdSend(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		raw, err := c.RawCall(ctx, "weft.terminal.queue_prompt", target.SessionID, map[string]any{
+		raw, err := c.RawCall(ctx, "dr.terminal.queue_prompt", target.SessionID, map[string]any{
 			"block_id": target.Block.BlockID,
 			"text":     string(payload),
 			"now":      submitNow,
@@ -984,7 +979,7 @@ func openLocalTarget(ctx context.Context, target string) error {
 	return nil
 }
 
-// --- weft cp ---
+// --- dr cp ---
 
 type copyEndpoint struct {
 	isRemote bool
@@ -1044,7 +1039,7 @@ func (s *runState) cmdCopy(ctx context.Context, args []string) error {
 		return nil
 	}
 	if len(parsed.positionals) != 2 {
-		return errUsage("cp requires SRC and DST arguments (e.g. 'weft cp host:/path ./local')")
+		return errUsage("cp requires SRC and DST arguments (e.g. 'dr cp host:/path ./local')")
 	}
 
 	src := parseCopyEndpoint(parsed.positionals[0])
@@ -1125,7 +1120,7 @@ func extractTicket(raw json.RawMessage) (string, error) {
 }
 
 func downloadTar(ctx context.Context, c *client.Client, remotePath, localDst string, recursive bool) (int, int64, error) {
-	raw, err := c.RawCall(ctx, "weft.fs.download_begin", "", map[string]any{
+	raw, err := c.RawCall(ctx, "dr.fs.download_begin", "", map[string]any{
 		"path":      remotePath,
 		"recursive": recursive,
 	})
@@ -1219,7 +1214,7 @@ func uploadTar(ctx context.Context, c *client.Client, localSrc, remotePath strin
 		return 0, 0, fmt.Errorf("%q is a directory (use -r to copy recursively)", localSrc)
 	}
 
-	raw, err := c.RawCall(ctx, "weft.fs.upload_begin", "", map[string]any{
+	raw, err := c.RawCall(ctx, "dr.fs.upload_begin", "", map[string]any{
 		"path":      remotePath,
 		"recursive": recursive,
 	})
@@ -1307,7 +1302,7 @@ func uploadTar(ctx context.Context, c *client.Client, localSrc, remotePath strin
 	return files, totalBytes, nil
 }
 
-// --- weft forward / fwd ---
+// --- dr forward / fwd ---
 
 type forwardSpec struct {
 	BindNetwork   string `json:"bind_network"`
@@ -1487,7 +1482,7 @@ func (s *runState) cmdForward(ctx context.Context, args []string) error {
 
 		remoteByID := make(map[string]forwardSpec)
 		for _, spec := range parsedRemotes {
-			raw, err := c.RawCall(fwdCtx, "weft.tunnel.listen", "", map[string]any{
+			raw, err := c.RawCall(fwdCtx, "dr.tunnel.listen", "", map[string]any{
 				"network": spec.BindNetwork,
 				"address": spec.BindAddress,
 			})
@@ -1525,7 +1520,7 @@ func (s *runState) cmdForward(ctx context.Context, args []string) error {
 					if !ok {
 						return
 					}
-					if ev.Type != "weft.tunnel.accept" && ev.Type != "tunnel.accept" {
+					if ev.Type != "dr.tunnel.accept" && ev.Type != "tunnel.accept" {
 						continue
 					}
 					var acceptPayload struct {
@@ -1573,7 +1568,7 @@ func (s *runState) cmdForward(ctx context.Context, args []string) error {
 
 func bridgeLocalForward(ctx context.Context, c *client.Client, localConn net.Conn, spec forwardSpec) {
 	defer localConn.Close()
-	raw, err := c.RawCall(ctx, "weft.tunnel.dial", "", map[string]any{
+	raw, err := c.RawCall(ctx, "dr.tunnel.dial", "", map[string]any{
 		"network": spec.TargetNetwork,
 		"address": spec.TargetAddress,
 	})
@@ -1623,4 +1618,21 @@ func pipeBidirectional(conn net.Conn, bs *client.ByteStream) {
 		}
 	}()
 	wg.Wait()
+}
+
+// keepOpenCommand runs command under cmd.exe and keeps the pane open after
+// it exits, showing its exit code until a key is pressed, and exits with
+// that code. Each part stays an argument of its own, so the command line
+// Windows builds quotes only those with spaces, which cmd.exe reads back,
+// and leaves the operators bare; delayed expansion (/v:on) reads the exit
+// code after the command ran.
+func keepOpenCommand(command []string) []string {
+	out := append([]string{"cmd.exe", "/d", "/v:on", "/c"}, command...)
+	return append(out,
+		"&", "(set", "__dr_ec=!errorlevel!)",
+		"&", "echo.",
+		"&", "echo", "[process", "exited", "!__dr_ec!", "-", "press", "any", "key", "to", "close]",
+		"&", "pause", ">nul",
+		"&", "exit", "/b", "!__dr_ec!",
+	)
 }

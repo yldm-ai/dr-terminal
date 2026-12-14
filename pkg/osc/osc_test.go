@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 var fixedTime = time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)

@@ -12,14 +12,14 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/app"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/server"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/app"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/server"
 )
 
 func TestDesktopAndMobileQRPairingLiveE2E(t *testing.T) {
-	dir, err := os.MkdirTemp("", "weftpair-")
+	dir, err := os.MkdirTemp("", "drpair-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestDesktopAndMobileQRPairingLiveE2E(t *testing.T) {
 	if desktopStore == nil {
 		t.Fatal("desktop store was not initialized")
 	}
-	desktopApp.Find("id:weft-root")
+	desktopApp.Find("id:dr-root")
 	desktopApp.Find("id:terminal-active")
 
 	// Open Desktop QR Pairing Modal via toolbar button
@@ -85,7 +85,7 @@ func TestDesktopAndMobileQRPairingLiveE2E(t *testing.T) {
 	pairingURI := st.Session.PairingURI
 	parsed, err := protocol.ParsePairingURI(pairingURI)
 	if err != nil || parsed.URL == "" || parsed.ChallengeID == "" || parsed.Secret == "" {
-		t.Fatalf("expected valid weft://pair URI, got %q (err=%v)", pairingURI, err)
+		t.Fatalf("expected valid dr-terminal://pair URI, got %q (err=%v)", pairingURI, err)
 	}
 
 	// 2. Start Mobile app (phone idiom, 390x844) in unpaired demo mode
@@ -108,7 +108,7 @@ func TestDesktopAndMobileQRPairingLiveE2E(t *testing.T) {
 	mobileApp.Press("id:mobile-tab-devices")
 	mobileApp.Find("id:mobile-pair-link")
 
-	// Paste desktop's weft://pair?... URI and submit pairing request
+	// Paste desktop's dr-terminal://pair?... URI and submit pairing request
 	mobileApp.Type("id:mobile-pair-link", pairingURI)
 	mobileApp.Press("id:mobile-pair-submit")
 
@@ -140,7 +140,7 @@ func TestDesktopAndMobileQRPairingLiveE2E(t *testing.T) {
 	})
 
 	// 3. Type into Desktop PTY and verify live output mirrors onto Mobile terminal over WebSocket!
-	marker := "WEFT_QR_PAIR_LIVE_MIRROR_OK"
+	marker := "DR_QR_PAIR_LIVE_MIRROR_OK"
 	deskBlk := desktopStore.ActiveBlock()
 	if deskBlk == nil || deskBlk.Terminal == nil {
 		t.Fatal("expected active desktop terminal block")

@@ -230,45 +230,45 @@ func TestInvalidKeySpecs(t *testing.T) {
 	}
 }
 
-const realWorldInitLua = `-- Real-world Weft init.lua
-weft.setting("font_size", 14)
-weft.setting("theme", "tokyonight")
+const realWorldInitLua = `-- Real-world DR Terminal init.lua
+dr.setting("font_size", 14)
+dr.setting("theme", "tokyonight")
 
 -- Unbind a default shortcut
-weft.unbind("cmd+k")
+dr.unbind("cmd+k")
 
 -- Override sidebar toggle explicitly
-weft.bind("cmd+b", "ui.sidebar.toggle")
+dr.bind("cmd+b", "ui.sidebar.toggle")
 
 -- Tmux-style ctrl+a prefix chords
-weft.bind("ctrl+a>shift+\\", "pane.split", { direction = "right" })
-weft.bind("ctrl+a>-", "pane.split", { direction = "down" })
-weft.bind("ctrl+a>c", "tab.create")
-weft.bind("ctrl+a>x", "pane.close")
-weft.bind("ctrl+a>z", "pane.zoom")
-weft.bind("ctrl+a>ctrl+r", "client.mode.enter", { mode = "repeat" })
+dr.bind("ctrl+a>shift+\\", "pane.split", { direction = "right" })
+dr.bind("ctrl+a>-", "pane.split", { direction = "down" })
+dr.bind("ctrl+a>c", "tab.create")
+dr.bind("ctrl+a>x", "pane.close")
+dr.bind("ctrl+a>z", "pane.zoom")
+dr.bind("ctrl+a>ctrl+r", "client.mode.enter", { mode = "repeat" })
 
 -- Loop bindings for tab selection
 for i = 1, 9 do
-	weft.bind("ctrl+a>" .. i, "tab.select", { index = i })
+	dr.bind("ctrl+a>" .. i, "tab.select", { index = i })
 end
 
 -- Exclusive repeat mode for pane resizing
-weft.mode("repeat", { exclusive = true })
-weft.bind("repeat/shift+h", "pane.resize", { direction = "left", amount = 5 })
-weft.bind("repeat/shift+j", "pane.resize", { direction = "down", amount = 5 })
-weft.bind("repeat/shift+k", "pane.resize", { direction = "up", amount = 5 })
-weft.bind("repeat/shift+l", "pane.resize", { direction = "right", amount = 5 })
-weft.bind("repeat/esc", "client.mode.exit")
-weft.bind("repeat/enter", "client.mode.exit")
+dr.mode("repeat", { exclusive = true })
+dr.bind("repeat/shift+h", "pane.resize", { direction = "left", amount = 5 })
+dr.bind("repeat/shift+j", "pane.resize", { direction = "down", amount = 5 })
+dr.bind("repeat/shift+k", "pane.resize", { direction = "up", amount = 5 })
+dr.bind("repeat/shift+l", "pane.resize", { direction = "right", amount = 5 })
+dr.bind("repeat/esc", "client.mode.exit")
+dr.bind("repeat/enter", "client.mode.exit")
 
 -- Kitty-style shortcuts
-weft.bind("ctrl+shift+t", "tab.create")
-weft.bind("ctrl+shift+w", "tab.close")
-weft.bind("ctrl+shift+enter", "pane.split", { direction = "right" })
+dr.bind("ctrl+shift+t", "tab.create")
+dr.bind("ctrl+shift+w", "tab.close")
+dr.bind("ctrl+shift+enter", "pane.split", { direction = "right" })
 
 -- Custom Lua action calling RPC and queuing client action
-weft.action({
+dr.action({
 	name = "goto_session",
 	title = "Go to Session",
 	category = "session",
@@ -277,10 +277,10 @@ weft.action({
 		{ name = "name", type = "string", required = true, description = "Target session name" },
 	},
 	run = function(ctx, args)
-		local res = weft.call("session.list", { include_inactive = true })
+		local res = dr.call("session.list", { include_inactive = true })
 		for _, s in ipairs(res.sessions or {}) do
 			if s.name == args.name then
-				weft.client.queue("session.select", {
+				dr.client.queue("session.select", {
 					session_id = s.id,
 					from_pane = ctx.pane_id,
 				})
@@ -291,11 +291,11 @@ weft.action({
 	end,
 })
 
-weft.bind("ctrl+a>g", "goto_session", { name = "work" })
+dr.bind("ctrl+a>g", "goto_session", { name = "work" })
 `
 
 func TestRealWorldInitLuaAndMatcher(t *testing.T) {
-	mgr, snap, err := LoadString(realWorldInitLua, "/Users/test/.config/weft/init.lua", WithAppleKeys(true))
+	mgr, snap, err := LoadString(realWorldInitLua, "/Users/test/.config/dr-terminal/init.lua", WithAppleKeys(true))
 	if err != nil {
 		t.Fatalf("LoadString failed: %v", err)
 	}
@@ -323,7 +323,7 @@ func TestRealWorldInitLuaAndMatcher(t *testing.T) {
 		t.Errorf("settings[theme] = %#v, want tokyonight", snap.Settings["theme"])
 	}
 
-	// Verify weft.unbind removed default cmd+k.
+	// Verify dr.unbind removed default cmd+k.
 	if _, ok := snap.FindBinding("cmd+k"); ok {
 		t.Error("expected cmd+k to be unbound")
 	}
@@ -541,16 +541,16 @@ func TestRealWorldInitLuaAndMatcher(t *testing.T) {
 		t.Fatalf("ExecuteLuaAction(goto_session) failed: %v", err)
 	}
 	if gotCallMethod != "session.list" {
-		t.Errorf("weft.call method = %q, want session.list", gotCallMethod)
+		t.Errorf("dr.call method = %q, want session.list", gotCallMethod)
 	}
 	if gotCallParams["include_inactive"] != true {
-		t.Errorf("weft.call params = %#v, want include_inactive=true", gotCallParams)
+		t.Errorf("dr.call params = %#v, want include_inactive=true", gotCallParams)
 	}
 	if gotQueueAction != "session.select" {
-		t.Errorf("weft.client.queue action = %q, want session.select", gotQueueAction)
+		t.Errorf("dr.client.queue action = %q, want session.select", gotQueueAction)
 	}
 	if gotQueueArgs["session_id"] != "sess-2" || gotQueueArgs["from_pane"] != "pane-7" {
-		t.Errorf("weft.client.queue args = %#v, want session_id=sess-2 from_pane=pane-7", gotQueueArgs)
+		t.Errorf("dr.client.queue args = %#v, want session_id=sess-2 from_pane=pane-7", gotQueueArgs)
 	}
 
 	// Verify Lua error propagates cleanly when target session does not exist.
@@ -588,7 +588,7 @@ func TestCheckReloadHashAndGeneration(t *testing.T) {
 	}
 
 	// Write v1 config and load via LoadFile.
-	v1 := `weft.bind("ctrl+a>c", "tab.create")` + "\n"
+	v1 := `dr.bind("ctrl+a>c", "tab.create")` + "\n"
 	if err := os.WriteFile(cfgPath, []byte(v1), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -616,7 +616,7 @@ func TestCheckReloadHashAndGeneration(t *testing.T) {
 	}
 
 	// Modify file with syntax error: Reload fails and preserves previous state!
-	if err := os.WriteFile(cfgPath, []byte(`weft.bind("ctrl+a>c", `), 0o600); err != nil {
+	if err := os.WriteFile(cfgPath, []byte(`dr.bind("ctrl+a>c", `), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := mgr.Reload(); err == nil {
@@ -628,7 +628,7 @@ func TestCheckReloadHashAndGeneration(t *testing.T) {
 	}
 
 	// Modify file with valid v2: hash changes, generation increments to 3.
-	v2 := `weft.bind("ctrl+a>n", "tab.next")` + "\n"
+	v2 := `dr.bind("ctrl+a>n", "tab.next")` + "\n"
 	if err := os.WriteFile(cfgPath, []byte(v2), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -652,9 +652,9 @@ func TestCheckReloadHashAndGeneration(t *testing.T) {
 
 func TestNonExclusiveModeAndBlockedKeys(t *testing.T) {
 	src := `
-weft.mode("nav", { exclusive = false, blocked = { "ctrl+c", "alt+x" } })
-weft.bind("nav/j", "pane.focus", { direction = "down" })
-weft.bind("nav/esc", "client.mode.exit")
+dr.mode("nav", { exclusive = false, blocked = { "ctrl+c", "alt+x" } })
+dr.bind("nav/j", "pane.focus", { direction = "down" })
+dr.bind("nav/esc", "client.mode.exit")
 `
 	mgr, snap, err := LoadString(src, "init.lua", WithAppleKeys(true))
 	if err != nil {
@@ -717,16 +717,16 @@ func TestSandboxAndTimeoutSafety(t *testing.T) {
 	}
 
 	// Safe stdlib works (string, table, math, os.getenv, os.time, os.clock).
-	t.Setenv("WEFT_TEST_THEME", "nord")
+	t.Setenv("DR_TEST_THEME", "nord")
 	safeSrc := `
-local theme = os.getenv("WEFT_TEST_THEME")
+local theme = os.getenv("DR_TEST_THEME")
 local now = os.time()
 local c = os.clock()
 local nums = { 3, 1, 2 }
 table.sort(nums)
-weft.setting("theme", string.upper(theme))
-weft.setting("max", math.max(nums[1], nums[3]))
-weft.setting("has_time", now > 0 and c >= 0)
+dr.setting("theme", string.upper(theme))
+dr.setting("max", math.max(nums[1], nums[3]))
+dr.setting("has_time", now > 0 and c >= 0)
 `
 	mgr, snap, err := LoadString(safeSrc, "safe.lua")
 	if err != nil {
@@ -749,15 +749,15 @@ weft.setting("has_time", now > 0 and c >= 0)
 }
 
 func TestDefaultConfigPath(t *testing.T) {
-	t.Setenv("WEFT_CONFIG", "/custom/weft/init.lua")
-	if got := DefaultConfigPath(); got != "/custom/weft/init.lua" {
-		t.Errorf("DefaultConfigPath with WEFT_CONFIG = %q", got)
+	t.Setenv("DR_CONFIG", "/custom/dr-terminal/init.lua")
+	if got := DefaultConfigPath(); got != "/custom/dr-terminal/init.lua" {
+		t.Errorf("DefaultConfigPath with DR_CONFIG = %q", got)
 	}
 
-	t.Setenv("WEFT_CONFIG", "")
+	t.Setenv("DR_CONFIG", "")
 	t.Setenv("XDG_CONFIG_HOME", "/tmp/xdg-test")
 	got := DefaultConfigPath()
-	wantSuffix := filepath.Join("weft", "init.lua")
+	wantSuffix := filepath.Join("dr-terminal", "init.lua")
 	if !strings.HasSuffix(got, wantSuffix) {
 		t.Errorf("DefaultConfigPath = %q, want suffix %q", got, wantSuffix)
 	}
@@ -765,9 +765,9 @@ func TestDefaultConfigPath(t *testing.T) {
 
 func TestWarningsForUndeclaredModeAndPrefixConflict(t *testing.T) {
 	src := `
-weft.bind("ghost/j", "pane.focus", { direction = "down" })
-weft.bind("ctrl+x", "pane.close")
-weft.bind("ctrl+x>k", "tab.close")
+dr.bind("ghost/j", "pane.focus", { direction = "down" })
+dr.bind("ctrl+x", "pane.close")
+dr.bind("ctrl+x>k", "tab.close")
 `
 	mgr, snap, err := LoadString(src, "warn.lua", WithDefaults(false))
 	if err != nil {
@@ -782,14 +782,14 @@ weft.bind("ctrl+x>k", "tab.close")
 
 func TestConcurrentMatcherAndLuaAction(t *testing.T) {
 	src := `
-weft.action({
+dr.action({
 	name = "ping",
 	run = function(ctx, args)
-		local res = weft.call("echo", { n = args.n })
-		weft.client.queue("pong", { n = res.n })
+		local res = dr.call("echo", { n = args.n })
+		dr.client.queue("pong", { n = res.n })
 	end,
 })
-weft.bind("ctrl+a>p", "ping", { n = 1 })
+dr.bind("ctrl+a>p", "ping", { n = 1 })
 `
 	mgr, snap, err := LoadString(src, "race.lua")
 	if err != nil {

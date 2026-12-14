@@ -12,7 +12,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestRenderQRMatrix(t *testing.T) {
-	const payload = "weft://pair?host=192.168.1.42:7500&code=123456&fp=abcdef0123456789"
+	const payload = "dr-terminal://pair?host=192.168.1.42:7500&code=123456&fp=abcdef0123456789"
 	size, black, err := RenderQRMatrix(payload)
 	if err != nil {
 		t.Fatalf("RenderQRMatrix failed: %v", err)
@@ -52,7 +52,7 @@ func TestRenderQRMatrixEmptyError(t *testing.T) {
 }
 
 func TestQRViewCanvasDrawing(t *testing.T) {
-	const payload = "weft://pair?host=192.168.1.42:7500&code=654321"
+	const payload = "dr-terminal://pair?host=192.168.1.42:7500&code=654321"
 	a := nsgotest.Start(
 		t,
 		func(_ *core.Scope) core.Node {

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/layout"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/layout"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // renameTab updates a window's display label.
@@ -286,7 +286,7 @@ func (s *Store) ExportActiveScrollback() (string, error) {
 			dir = dl
 		}
 	}
-	name := fmt.Sprintf("weft-transcript-%s.txt", time.Now().Format("20060102-150405"))
+	name := fmt.Sprintf("dr-transcript-%s.txt", time.Now().Format("20060102-150405"))
 	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		return "", err

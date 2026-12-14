@@ -7,9 +7,9 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/pane"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/pane"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // installQuickTerminalAndTray wires Ghostty-style Global Quick Terminal (top-docked
@@ -47,7 +47,7 @@ func installQuickTerminalAndTray(cx *core.Scope, store *state.Store) {
 						body = core.View{
 							Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 							Children: []core.Node{
-								core.Text{Content: "Weft Quick Terminal", Style: core.Style{FontSize: 13, Color: p.TextMuted}},
+								core.Text{Content: "DR Terminal Quick Terminal", Style: core.Style{FontSize: 13, Color: p.TextMuted}},
 							},
 						}
 					}
@@ -147,16 +147,16 @@ func installQuickTerminalAndTray(cx *core.Scope, store *state.Store) {
 				working++
 			}
 		}
-		title := "Weft"
+		title := "DR Terminal"
 		if blocked > 0 {
-			title = fmt.Sprintf("Weft (%d!)", blocked)
+			title = fmt.Sprintf("DR Terminal (%d!)", blocked)
 		} else if working > 0 {
-			title = fmt.Sprintf("Weft (%d)", working)
+			title = fmt.Sprintf("DR Terminal (%d)", working)
 		}
 		if tray == nil {
 			tray = desktop.NewTray(cx, desktop.TrayOptions{
 				Title:   title,
-				Tooltip: "Weft Terminal Multiplexer",
+				Tooltip: "DR Terminal Multiplexer",
 				Menu: func() []desktop.MenuItem {
 					return []desktop.MenuItem{
 						{Label: "Toggle Quick Terminal", OnSelect: toggleQuickPanel},

@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/config"
-	"github.com/nsgo-dev/weft-app/pkg/layout"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/sysinfo"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
+	"github.com/yldm-ai/dr-terminal/pkg/layout"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/sysinfo"
 )
 
 func (s *Server) dispatchRPC(ctx context.Context, cc *clientConn, msg *protocol.Message) (any, error) {
@@ -191,36 +191,36 @@ func (s *Server) dispatchRPC(ctx context.Context, cc *clientConn, msg *protocol.
 	case "block.method":
 		return s.rpcBlockMethod(ctx, cc, sessID, params)
 
-	// --- Direct Terminal RPCs & weft.terminal.* ---
-	case client.MethodTerminalWrite, "weft.terminal.write",
-		client.MethodTerminalSendKey, "weft.terminal.send_key",
-		client.MethodTerminalFormat, "weft.terminal.format",
-		client.MethodTerminalClear, "weft.terminal.clear",
-		client.MethodTerminalReset, "weft.terminal.reset",
-		client.MethodTerminalResize, "weft.terminal.resize",
-		client.MethodTerminalSize, "weft.terminal.size",
-		client.MethodTerminalModes, "weft.terminal.modes",
-		client.MethodTerminalPwd, "weft.terminal.pwd",
-		client.MethodTerminalTitle, "weft.terminal.title",
-		client.MethodTerminalPorts, "weft.terminal.ports",
-		client.MethodTerminalProcess, "weft.terminal.process",
-		client.MethodTerminalProgramStatus, "weft.terminal.program_status",
-		client.MethodTerminalResumeRecords, "weft.terminal.program_resume_records",
-		"weft.terminal.search",
-		"weft.terminal.exec",
-		"weft.terminal.queue_prompt",
-		"weft.terminal.queue_list",
-		"weft.terminal.queue_clear",
-		"weft.terminal.clipboard_read",
-		"weft.terminal.list_dir",
-		"weft.terminal.download_begin",
-		"weft.terminal.upload_begin":
+	// --- Direct Terminal RPCs & dr.terminal.* ---
+	case client.MethodTerminalWrite, "dr.terminal.write",
+		client.MethodTerminalSendKey, "dr.terminal.send_key",
+		client.MethodTerminalFormat, "dr.terminal.format",
+		client.MethodTerminalClear, "dr.terminal.clear",
+		client.MethodTerminalReset, "dr.terminal.reset",
+		client.MethodTerminalResize, "dr.terminal.resize",
+		client.MethodTerminalSize, "dr.terminal.size",
+		client.MethodTerminalModes, "dr.terminal.modes",
+		client.MethodTerminalPwd, "dr.terminal.pwd",
+		client.MethodTerminalTitle, "dr.terminal.title",
+		client.MethodTerminalPorts, "dr.terminal.ports",
+		client.MethodTerminalProcess, "dr.terminal.process",
+		client.MethodTerminalProgramStatus, "dr.terminal.program_status",
+		client.MethodTerminalResumeRecords, "dr.terminal.program_resume_records",
+		"dr.terminal.search",
+		"dr.terminal.exec",
+		"dr.terminal.queue_prompt",
+		"dr.terminal.queue_list",
+		"dr.terminal.queue_clear",
+		"dr.terminal.clipboard_read",
+		"dr.terminal.list_dir",
+		"dr.terminal.download_begin",
+		"dr.terminal.upload_begin":
 		return s.invokeBlockMethod(ctx, cc, sessID, stringArg(params, "block_id"), msg.Method, params)
 
-	case "weft.browser.navigate", "weft.browser.url",
-		"weft.markdown.read", "weft.markdown.open",
-		"weft.file.read", "weft.file.open",
-		"weft.diff.read", "weft.diff.refresh":
+	case "dr.browser.navigate", "dr.browser.url",
+		"dr.markdown.read", "dr.markdown.open",
+		"dr.file.read", "dr.file.open",
+		"dr.diff.read", "dr.diff.refresh":
 		return s.invokeBlockMethod(ctx, cc, sessID, stringArg(params, "block_id"), msg.Method, params)
 
 	case "agent.message":
@@ -237,25 +237,25 @@ func (s *Server) dispatchRPC(ctx context.Context, cc *clientConn, msg *protocol.
 		return s.rpcRecipeDelete(params)
 
 	// --- FS / Tunnel / Onboarding Direct RPCs ---
-	case "weft.fs.download_begin":
+	case "dr.fs.download_begin":
 		return s.beginFSDownload(stringArg(params, "path"), boolArg(params, "recursive"))
-	case "weft.fs.upload_begin":
+	case "dr.fs.upload_begin":
 		return s.beginFSUpload(stringArg(params, "path"), boolArg(params, "recursive"))
-	case "weft.fs.list_dir":
+	case "dr.fs.list_dir":
 		return listDirResult(resolveBlockPath(stringArg(params, "path"), ""))
-	case "weft.tunnel.dial":
+	case "dr.tunnel.dial":
 		return s.handleTunnelDial(stringArg(params, "network"), stringArg(params, "address"))
-	case "weft.tunnel.listen":
+	case "dr.tunnel.listen":
 		cid := ""
 		if cc != nil {
 			cid = cc.id
 		}
 		return s.handleTunnelListen(cid, stringArg(params, "network"), stringArg(params, "address"))
-	case "weft.tunnel.info":
+	case "dr.tunnel.info":
 		return s.handleTunnelInfo(), nil
-	case "weft.tunnel.close":
+	case "dr.tunnel.close":
 		return s.handleTunnelClose(stringArg(params, "listener_id"))
-	case "weft.onboarding.state", "weft.onboarding.set_step":
+	case "dr.onboarding.state", "dr.onboarding.set_step":
 		return s.invokeBlockMethod(ctx, cc, sessID, stringArg(params, "block_id"), msg.Method, params)
 
 	// --- Client, Actions & History ---
@@ -2076,10 +2076,10 @@ func (s *Server) handleClientAction(ctx context.Context, cc *clientConn, sessID,
 		return s.rpcSwapBlocks(sessID, firstID, secondID, cc)
 	case "pane.float":
 		return s.rpcFloatBlock(sessID, args, cc)
-	case "pane.clear", "weft.terminal.clear":
-		return s.invokeBlockMethod(ctx, cc, sessID, stringArg(args, "block_id"), "weft.terminal.clear", args)
-	case "pane.reset", "weft.terminal.reset":
-		return s.invokeBlockMethod(ctx, cc, sessID, stringArg(args, "block_id"), "weft.terminal.reset", args)
+	case "pane.clear", "dr.terminal.clear":
+		return s.invokeBlockMethod(ctx, cc, sessID, stringArg(args, "block_id"), "dr.terminal.clear", args)
+	case "pane.reset", "dr.terminal.reset":
+		return s.invokeBlockMethod(ctx, cc, sessID, stringArg(args, "block_id"), "dr.terminal.reset", args)
 	case "pane.focus":
 		dir := strings.ToLower(stringArg(args, "direction"))
 		switch dir {
@@ -2516,7 +2516,7 @@ func (s *Server) methodDocs() []protocol.MethodDoc {
 		{Name: "server.whoami", Category: "server", Summary: "Alias of whoami"},
 		{Name: client.MethodServerStatus, Category: "server", Summary: "Return server health, listeners, and resource counts"},
 		{Name: client.MethodServerVersion, Category: "server", Summary: "Return server build and protocol version"},
-		{Name: client.MethodServerStop, Category: "server", Summary: "Gracefully stop the Weft server daemon"},
+		{Name: client.MethodServerStop, Category: "server", Summary: "Gracefully stop the DR Terminal server daemon"},
 		{Name: client.MethodPairingOpen, Category: "pairing", Summary: "Open a time-bounded QR/code device pairing session"},
 		{Name: client.MethodPairingStatus, Category: "pairing", Summary: "Inspect current pairing window, pending request, and paired devices"},
 		{Name: client.MethodPairingConfirm, Category: "pairing", Summary: "Approve a pending device pairing request and mint its token"},
@@ -2584,11 +2584,11 @@ func (s *Server) methodDocs() []protocol.MethodDoc {
 		{Name: client.MethodTerminalProcess, Category: "terminal", Summary: "Inspect processes in a terminal block"},
 		{Name: client.MethodTerminalProgramStatus, Category: "terminal", Summary: "Query OSC 7501 program status"},
 		{Name: client.MethodTerminalResumeRecords, Category: "terminal", Summary: "Query OSC 7577 resume records"},
-		{Name: "weft.fs.download_begin", Category: "fs", Streaming: true, Summary: "Begin tar download stream"},
-		{Name: "weft.fs.upload_begin", Category: "fs", Streaming: true, Summary: "Begin tar upload stream"},
-		{Name: "weft.tunnel.dial", Category: "tunnel", Streaming: true, Summary: "Dial a TCP/Unix target over a binary stream"},
-		{Name: "weft.tunnel.listen", Category: "tunnel", Streaming: true, Summary: "Listen on a server TCP/Unix address for reverse forwarding"},
-		{Name: "weft.tunnel.info", Category: "tunnel", Summary: "List active tunnel listeners"},
+		{Name: "dr.fs.download_begin", Category: "fs", Streaming: true, Summary: "Begin tar download stream"},
+		{Name: "dr.fs.upload_begin", Category: "fs", Streaming: true, Summary: "Begin tar upload stream"},
+		{Name: "dr.tunnel.dial", Category: "tunnel", Streaming: true, Summary: "Dial a TCP/Unix target over a binary stream"},
+		{Name: "dr.tunnel.listen", Category: "tunnel", Streaming: true, Summary: "Listen on a server TCP/Unix address for reverse forwarding"},
+		{Name: "dr.tunnel.info", Category: "tunnel", Summary: "List active tunnel listeners"},
 		{Name: client.MethodClientList, Category: "client", Summary: "List connected clients"},
 		{Name: client.MethodClientInspect, Category: "client", Summary: "Inspect a connected client"},
 		{Name: client.MethodClientSetLabel, Category: "client", Summary: "Set a connected client's label"},

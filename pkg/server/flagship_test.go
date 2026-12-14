@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing.T) {
@@ -31,21 +31,21 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 
 	sv, err := cli.CreateSession(ctx, client.CreateSessionParams{
 		Label:   "Flagship",
-		Command: []string{"/bin/sh"},
+		Command: []string{"powershell.exe", "-NoLogo", "-NoProfile"},
 	})
 	if err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	blkID := sv.Windows[0].FocusedBlockID
 
-	// 1. Synchronous weft.terminal.exec returns exact output & exit code.
-	rawExec, err := cli.RawCall(ctx, "weft.terminal.exec", sv.SessionID, map[string]any{
+	// 1. Synchronous dr.terminal.exec returns exact output & exit code.
+	rawExec, err := cli.RawCall(ctx, "dr.terminal.exec", sv.SessionID, map[string]any{
 		"block_id":    blkID,
 		"command":     "echo flagship-ok; exit 0",
 		"timeout_sec": 10,
 	})
 	if err != nil {
-		t.Fatalf("weft.terminal.exec: %v", err)
+		t.Fatalf("dr.terminal.exec: %v", err)
 	}
 	var execRes struct {
 		Output   string `json:"output"`
@@ -57,12 +57,12 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	}
 
 	// Non-zero exit code preserved.
-	rawFail, err := cli.RawCall(ctx, "weft.terminal.exec", sv.SessionID, map[string]any{
+	rawFail, err := cli.RawCall(ctx, "dr.terminal.exec", sv.SessionID, map[string]any{
 		"block_id": blkID,
-		"command":  "(exit 7)",
+		"command":  "exit 7",
 	})
 	if err != nil {
-		t.Fatalf("weft.terminal.exec non-zero: %v", err)
+		t.Fatalf("dr.terminal.exec non-zero: %v", err)
 	}
 	_ = json.Unmarshal(rawFail, &execRes)
 	if execRes.ExitCode != 7 {
@@ -70,7 +70,7 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	}
 
 	// 2. Prompt Queue: while blocked, submitNow refuses and normal submit queues; transitions to done flush it.
-	if err := cli.TerminalWrite(ctx, sv.SessionID, blkID, []byte("printf '\\033]26;agent=claude;state=awaiting;message=Approve?\\007'\r")); err != nil {
+	if err := cli.TerminalWrite(ctx, sv.SessionID, blkID, []byte("[Console]::Write([char]27+']26;agent=claude;state=awaiting;message=Approve?'+[char]7)\r")); err != nil {
 		t.Fatalf("emit OSC 26 awaiting: %v", err)
 	}
 	waitUntil(t, 4*time.Second, "OSC 26 blocked state", func() bool {
@@ -84,7 +84,7 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	})
 
 	// submitNow must be refused while blocked.
-	if _, err := cli.RawCall(ctx, "weft.terminal.queue_prompt", sv.SessionID, map[string]any{
+	if _, err := cli.RawCall(ctx, "dr.terminal.queue_prompt", sv.SessionID, map[string]any{
 		"block_id": blkID,
 		"text":     "echo should-not-run",
 		"now":      true,
@@ -93,7 +93,7 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	}
 
 	// Normal submit queues safely.
-	rawQ, err := cli.RawCall(ctx, "weft.terminal.queue_prompt", sv.SessionID, map[string]any{
+	rawQ, err := cli.RawCall(ctx, "dr.terminal.queue_prompt", sv.SessionID, map[string]any{
 		"block_id": blkID,
 		"text":     "echo QUEUED_FLUSHED_OK",
 	})
@@ -105,7 +105,7 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	}
 
 	// Transitioning to done auto-flushes the queued prompt into the pane.
-	if err := cli.TerminalWrite(ctx, sv.SessionID, blkID, []byte("printf '\\033]26;agent=claude;state=done;message=Ready\\007'\r")); err != nil {
+	if err := cli.TerminalWrite(ctx, sv.SessionID, blkID, []byte("[Console]::Write([char]27+']26;agent=claude;state=done;message=Ready'+[char]7)\r")); err != nil {
 		t.Fatalf("emit OSC 26 done: %v", err)
 	}
 	waitUntil(t, 4*time.Second, "queued prompt flushed and executed", func() bool {
@@ -148,7 +148,7 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	}
 
 	mdPath := filepath.Join(dir, "README.md")
-	_ = os.WriteFile(mdPath, []byte("# Hello Weft\n\nBuilt-in preview.\n"), 0o644)
+	_ = os.WriteFile(mdPath, []byte("# Hello DR Terminal\n\nBuilt-in preview.\n"), 0o644)
 	mdBlk, err := cli.NewSplit(ctx, sv.SessionID, client.NewSplitParams{
 		Direction: "below",
 		Label:     "README.md",
@@ -158,9 +158,9 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	if err != nil {
 		t.Fatalf("spawn markdown split: %v", err)
 	}
-	rawMD, err := cli.RawCall(ctx, "weft.markdown.read", sv.SessionID, map[string]any{"block_id": mdBlk.BlockID})
-	if err != nil || !strings.Contains(string(rawMD), "Hello Weft") {
-		t.Fatalf("weft.markdown.read failed: err=%v raw=%s", err, rawMD)
+	rawMD, err := cli.RawCall(ctx, "dr.markdown.read", sv.SessionID, map[string]any{"block_id": mdBlk.BlockID})
+	if err != nil || !strings.Contains(string(rawMD), "Hello DR Terminal") {
+		t.Fatalf("dr.markdown.read failed: err=%v raw=%s", err, rawMD)
 	}
 
 	diffBlk, err := cli.NewSplit(ctx, sv.SessionID, client.NewSplitParams{
@@ -172,9 +172,9 @@ func TestFlagshipExecPromptQueueAgentInboxRecipesAndNonTerminalBlocks(t *testing
 	if err != nil {
 		t.Fatalf("spawn diff split: %v", err)
 	}
-	rawDiff, err := cli.RawCall(ctx, "weft.diff.read", sv.SessionID, map[string]any{"block_id": diffBlk.BlockID})
+	rawDiff, err := cli.RawCall(ctx, "dr.diff.read", sv.SessionID, map[string]any{"block_id": diffBlk.BlockID})
 	if err != nil || !strings.Contains(string(rawDiff), "+new") {
-		t.Fatalf("weft.diff.read failed: err=%v raw=%s", err, rawDiff)
+		t.Fatalf("dr.diff.read failed: err=%v raw=%s", err, rawDiff)
 	}
 
 	// 5. Workspace Recipe save & open.

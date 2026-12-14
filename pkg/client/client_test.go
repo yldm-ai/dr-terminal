@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func TestParseAddressAndDefaultSocketPath(t *testing.T) {
@@ -31,13 +31,13 @@ func TestParseAddressAndDefaultSocketPath(t *testing.T) {
 		user   string
 		port   string
 	}{
-		{"unix:///tmp/weft.sock", SchemeUnix, "", "/tmp/weft.sock", "", ""},
-		{"/tmp/weft.sock", SchemeUnix, "", "/tmp/weft.sock", "", ""},
+		{"unix:///tmp/dr.sock", SchemeUnix, "", "/tmp/dr.sock", "", ""},
+		{"/tmp/dr.sock", SchemeUnix, "", "/tmp/dr.sock", "", ""},
 		{"tcp://127.0.0.1:9000", SchemeTCP, "127.0.0.1:9000", "", "", ""},
 		{"127.0.0.1:9000", SchemeTCP, "127.0.0.1:9000", "", "", ""},
 		{"[::1]:9000", SchemeTCP, "[::1]:9000", "", "", ""},
 		{"ws://127.0.0.1:8080/ws/rpc", SchemeWS, "127.0.0.1:8080", "", "", ""},
-		{"wss://weft.example.com/app", SchemeWSS, "weft.example.com", "", "", ""},
+		{"wss://dr.example.com/app", SchemeWSS, "dr.example.com", "", "", ""},
 		{"ssh://alice@devbox:2222", SchemeSSH, "devbox", "", "alice", "2222"},
 		{"ssh://devbox", SchemeSSH, "devbox", "", "", ""},
 	}
@@ -58,17 +58,17 @@ func TestParseAddressAndDefaultSocketPath(t *testing.T) {
 		}
 	}
 
-	// DefaultSocketPath honors WEFT_SOCKET and defaults to <UserCacheDir>/weft/server.sock.
-	t.Setenv("WEFT_SOCKET", "")
+	// DefaultSocketPath honors DR_SOCKET and defaults to <UserCacheDir>/dr-terminal/server.sock.
+	t.Setenv("DR_SOCKET", "")
 	def := DefaultSocketPath()
-	if !strings.HasSuffix(def, filepath.Join("weft", "server.sock")) {
-		t.Fatalf("DefaultSocketPath() = %q, want suffix weft/server.sock", def)
+	if !strings.HasSuffix(def, filepath.Join("dr-terminal", "server.sock")) {
+		t.Fatalf("DefaultSocketPath() = %q, want suffix dr/server.sock", def)
 	}
 
 	custom := filepath.Join(t.TempDir(), "custom.sock")
-	t.Setenv("WEFT_SOCKET", custom)
+	t.Setenv("DR_SOCKET", custom)
 	if got := DefaultSocketPath(); got != custom {
-		t.Fatalf("DefaultSocketPath() with WEFT_SOCKET = %q, want %q", got, custom)
+		t.Fatalf("DefaultSocketPath() with DR_SOCKET = %q, want %q", got, custom)
 	}
 }
 
@@ -105,7 +105,7 @@ func TestConcurrentRPCErrorAndEventsOverPipe(t *testing.T) {
 				case MethodServerVersion:
 					resp, _ := protocol.NewResponse(req.ID, protocol.ServerVersion{
 						Version:  "1.2.3",
-						Protocol: "weft.v1",
+						Protocol: "dr.v1",
 					})
 					_ = sendServer(resp)
 
@@ -495,7 +495,7 @@ func TestWebSocketRPCAndMirrorConn(t *testing.T) {
 
 func TestUnixSocketDataHandshakeAndByteStream(t *testing.T) {
 	// Keep Unix socket path short (<104 bytes on macOS sun_path limit).
-	dir, err := os.MkdirTemp("", "weft-")
+	dir, err := os.MkdirTemp("", "dr-")
 	if err != nil {
 		t.Fatalf("mkdirtemp: %v", err)
 	}
@@ -602,7 +602,7 @@ func TestUnixSocketDataHandshakeAndByteStream(t *testing.T) {
 	}
 	defer bs.Close()
 
-	if _, err := bs.Write([]byte("hello weft")); err != nil {
+	if _, err := bs.Write([]byte("hello dr")); err != nil {
 		t.Fatalf("ByteStream.Write failed: %v", err)
 	}
 	if err := bs.SendEOF(); err != nil {
@@ -613,8 +613,8 @@ func TestUnixSocketDataHandshakeAndByteStream(t *testing.T) {
 	if err != nil {
 		t.Fatalf("io.ReadAll(ByteStream) failed: %v", err)
 	}
-	if string(echoed) != "HELLO WEFT" {
-		t.Fatalf("ByteStream echoed %q, want %q", string(echoed), "HELLO WEFT")
+	if string(echoed) != "HELLO DR" {
+		t.Fatalf("ByteStream echoed %q, want %q", string(echoed), "HELLO DR")
 	}
 }
 

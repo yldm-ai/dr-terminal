@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 const (
@@ -370,7 +370,7 @@ func (m *pairingManager) confirm(requestID string) (protocol.PairedDevice, error
 	if err != nil {
 		return protocol.PairedDevice{}, fmt.Errorf("generate device token: %w", err)
 	}
-	mintedToken := "weft_" + tokenBytes
+	mintedToken := "dr_" + tokenBytes
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

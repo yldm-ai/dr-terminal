@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
-	"github.com/nsgo-dev/weft-app/pkg/config"
-	"github.com/nsgo-dev/weft-app/pkg/layout"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
+	"github.com/yldm-ai/dr-terminal/pkg/layout"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// Dispatch executes any Weft action centrally, supporting both canonical Weft action names
+// Dispatch executes any DR Terminal action centrally, supporting both canonical DR Terminal action names
 // (e.g. "client.tab.new", "client.sidebar.toggle") and short config defaults ("tab.create", "ui.sidebar.toggle").
 func (s *Store) Dispatch(action string, args map[string]any) {
 	if args == nil {
@@ -489,7 +489,7 @@ func (s *Store) Dispatch(action string, args map[string]any) {
 		})
 
 	// --- Terminal operations ---
-	case "weft.terminal.clear":
+	case "dr.terminal.clear":
 		if blk := s.ActiveBlock(); blk != nil {
 			if rs, ok := s.backend.(RemoteSyncer); ok {
 				if sess := s.ActiveSession(); sess != nil {
@@ -502,7 +502,7 @@ func (s *Store) Dispatch(action string, args map[string]any) {
 			}
 		}
 
-	case "weft.terminal.reset":
+	case "dr.terminal.reset":
 		if blk := s.ActiveBlock(); blk != nil {
 			if rs, ok := s.backend.(RemoteSyncer); ok {
 				if sess := s.ActiveSession(); sess != nil {

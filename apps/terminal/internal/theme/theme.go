@@ -6,7 +6,7 @@ import (
 	"github.com/nsgo-dev/nsgo/base/terminal"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 type themeCacheKey struct {
@@ -28,34 +28,34 @@ func GhosttyThemes() []string {
 	return ghosttyThemesList
 }
 
-// ChromePalette defines theme-tinted Weft UI surfaces and semantic colors.
+// ChromePalette defines theme-tinted DR Terminal UI surfaces and semantic colors.
 type ChromePalette struct {
 	Dark bool
 
-	TermTheme   *terminal.Theme
-	TermBG      core.Color
-	TermFG      core.Color
-	WindowBG    core.Color
-	CanvasBG    core.Color
-	SidebarBG   core.Color
-	ToolbarBG   core.Color
-	SurfaceBG   core.Color
-	ElevatedBG  core.Color
-	GlassBG     core.Color
-	InputBG     core.Color
-	HoverBG     core.Color
-	ActiveBG    core.Color
-	Border      core.Color
-	Hairline    core.Color
-	Specular    core.Color
-	Text        core.Color
-	TextMuted   core.Color
-	TextFaint   core.Color
-	Accent      core.Color
-	AccentSoft  core.Color
-	OnAccent    core.Color
-	PaneBorder  core.Color
-	ModalScrim  core.Color
+	TermTheme  *terminal.Theme
+	TermBG     core.Color
+	TermFG     core.Color
+	WindowBG   core.Color
+	CanvasBG   core.Color
+	SidebarBG  core.Color
+	ToolbarBG  core.Color
+	SurfaceBG  core.Color
+	ElevatedBG core.Color
+	GlassBG    core.Color
+	InputBG    core.Color
+	HoverBG    core.Color
+	ActiveBG   core.Color
+	Border     core.Color
+	Hairline   core.Color
+	Specular   core.Color
+	Text       core.Color
+	TextMuted  core.Color
+	TextFaint  core.Color
+	Accent     core.Color
+	AccentSoft core.Color
+	OnAccent   core.Color
+	PaneBorder core.Color
+	ModalScrim core.Color
 
 	StatusWorking core.Color
 	StatusBlocked core.Color
@@ -96,7 +96,7 @@ func ResolveTerminalTheme(name string, dark bool) *terminal.Theme {
 	return actual.(*terminal.Theme)
 }
 
-// Compute derives harmonious Weft chrome surfaces from the active Ghostty theme and NSGo palette.
+// Compute derives harmonious DR Terminal chrome surfaces from the active Ghostty theme and NSGo palette.
 func Compute(cx *core.Scope, dark bool, themeName string, tintWithTheme bool) ChromePalette {
 	th := ResolveTerminalTheme(themeName, dark)
 	bg := th.Background

@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // Axis identifies how a split node divides its rectangle.
@@ -38,16 +38,16 @@ const (
 const geomEps = 1e-9
 
 var (
-	ErrBlockNotFound        = errors.New("layout: block not found")
-	ErrDuplicateBlock       = errors.New("layout: block already exists in tree")
-	ErrInvalidBlockID       = errors.New("layout: invalid empty block id")
-	ErrInvalidDirection     = errors.New("layout: invalid direction")
-	ErrInvalidPath          = errors.New("layout: invalid split path")
-	ErrNoMatchingSplit      = errors.New("layout: no ancestor split matches axis")
-	ErrSameBlock            = errors.New("layout: source and target blocks are identical")
-	ErrLayerNotFound        = errors.New("layout: layer not found")
-	ErrInvalidBounds        = errors.New("layout: invalid layer bounds")
-	ErrCannotModifyTiled    = errors.New("layout: operation not allowed on tiled layer")
+	ErrBlockNotFound     = errors.New("layout: block not found")
+	ErrDuplicateBlock    = errors.New("layout: block already exists in tree")
+	ErrInvalidBlockID    = errors.New("layout: invalid empty block id")
+	ErrInvalidDirection  = errors.New("layout: invalid direction")
+	ErrInvalidPath       = errors.New("layout: invalid split path")
+	ErrNoMatchingSplit   = errors.New("layout: no ancestor split matches axis")
+	ErrSameBlock         = errors.New("layout: source and target blocks are identical")
+	ErrLayerNotFound     = errors.New("layout: layer not found")
+	ErrInvalidBounds     = errors.New("layout: invalid layer bounds")
+	ErrCannotModifyTiled = errors.New("layout: operation not allowed on tiled layer")
 )
 
 // Rect represents a normalized rectangle in [0, 1] x [0, 1].

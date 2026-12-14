@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/server"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/server"
 )
 
 func TestCLIRecipeImportDoctorAndServerInstallDryRun(t *testing.T) {
@@ -23,7 +23,7 @@ func TestCLIRecipeImportDoctorAndServerInstallDryRun(t *testing.T) {
 
 	t.Setenv("HOME", dir)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, ".config"))
-	t.Setenv("WEFT_SOCKET", filepath.Join(dir, "nonexistent.sock"))
+	t.Setenv("DR_SOCKET", filepath.Join(dir, "nonexistent.sock"))
 
 	run := func(args ...string) (string, int) {
 		var out, errBuf bytes.Buffer
@@ -34,7 +34,7 @@ func TestCLIRecipeImportDoctorAndServerInstallDryRun(t *testing.T) {
 
 	// import ghostty
 	out, code := run("import", "ghostty", "--path", ghosttyCfg)
-	if code != 0 || !strings.Contains(out, `weft.setting("font_family", "JetBrains Mono")`) {
+	if code != 0 || !strings.Contains(out, `dr.setting("font_family", "JetBrains Mono")`) {
 		t.Fatalf("import ghostty failed (code=%d): %s", code, out)
 	}
 
@@ -59,7 +59,7 @@ func TestCLIRecipeImportDoctorAndServerInstallDryRun(t *testing.T) {
 
 func TestCLIHelpNeverExecutesSideEffects(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("WEFT_SOCKET", filepath.Join(dir, "missing.sock"))
+	t.Setenv("DR_SOCKET", filepath.Join(dir, "missing.sock"))
 
 	cmds := [][]string{
 		{"--no-autostart", "browser", "--help"},
@@ -90,7 +90,7 @@ func TestCLIHelpNeverExecutesSideEffects(t *testing.T) {
 }
 
 func TestCLIPortsProcessQueueCloseAndAgentMessage(t *testing.T) {
-	sockDir, err := os.MkdirTemp("", "weft-cli-f-")
+	sockDir, err := os.MkdirTemp("", "dr-cli-f-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,9 +122,9 @@ func TestCLIPortsProcessQueueCloseAndAgentMessage(t *testing.T) {
 	}
 
 	// Create session + block running sleep so it stays alive.
-	out, code := run("new", "--json", "Work", "--", "/bin/sh", "-c", "sleep 30")
+	out, code := run("new", "--json", "Work", "--", "cmd.exe", "/c", "ping -n 31 127.0.0.1 >nul")
 	if code != 0 {
-		t.Fatalf("weft new failed (code=%d): %s", code, out)
+		t.Fatalf("dr new failed (code=%d): %s", code, out)
 	}
 	var sv protocol.SessionView
 	if err := json.Unmarshal([]byte(out), &sv); err != nil || len(sv.Windows) == 0 {
@@ -132,49 +132,49 @@ func TestCLIPortsProcessQueueCloseAndAgentMessage(t *testing.T) {
 	}
 	blkID := sv.Windows[0].FocusedBlockID
 
-	// 1. weft ports --json returns valid empty array (never leaks host ports).
+	// 1. dr ports --json returns valid empty array (never leaks host ports).
 	out, code = run("ports", "--json")
 	if code != 0 || strings.TrimSpace(out) != "[]" {
-		t.Fatalf("expected idle weft ports --json == [], got code=%d out=%q", code, out)
+		t.Fatalf("expected idle dr ports --json == [], got code=%d out=%q", code, out)
 	}
 
-	// 2. weft process -b <blk> --json returns running process metadata.
+	// 2. dr process -b <blk> --json returns running process metadata.
 	out, code = run("-b", blkID, "process", "--json")
 	if code != 0 || !strings.Contains(out, `"pid"`) {
-		t.Fatalf("weft process failed (code=%d): %s", code, out)
+		t.Fatalf("dr process failed (code=%d): %s", code, out)
 	}
 
-	// 3. Mark block working, then test weft queue add / list / clear.
+	// 3. Mark block working, then test dr queue add / list / clear.
 	_, code = run("-b", blkID, "status", "working", "Building")
 	if code != 0 {
-		t.Fatalf("weft status working failed")
+		t.Fatalf("dr status working failed")
 	}
 	out, code = run("-b", blkID, "queue", "add", "run", "tests", "next")
 	if code != 0 || !strings.Contains(out, "queued") {
-		t.Fatalf("weft queue add failed (code=%d): %s", code, out)
+		t.Fatalf("dr queue add failed (code=%d): %s", code, out)
 	}
 	out, code = run("-b", blkID, "queue", "list", "--json")
 	if code != 0 || !strings.Contains(out, "run tests next") {
-		t.Fatalf("weft queue list failed (code=%d): %s", code, out)
+		t.Fatalf("dr queue list failed (code=%d): %s", code, out)
 	}
 	out, code = run("-b", blkID, "queue", "clear")
 	if code != 0 || !strings.Contains(out, "Cleared") {
-		t.Fatalf("weft queue clear failed (code=%d): %s", code, out)
+		t.Fatalf("dr queue clear failed (code=%d): %s", code, out)
 	}
 
-	// 4. weft agent message -b <blk> works with -b flag as documented in skill guide.
+	// 4. dr agent message -b <blk> works with -b flag as documented in skill guide.
 	out, code = run("-b", blkID, "agent", "message", "--from", "reviewer", "looks good")
 	if code != 0 || !strings.Contains(out, blkID) {
-		t.Fatalf("weft agent message -b failed (code=%d): %s", code, out)
+		t.Fatalf("dr agent message -b failed (code=%d): %s", code, out)
 	}
 	out, code = run("-b", blkID, "agent", "inbox", "--json")
 	if code != 0 || !strings.Contains(out, "looks good") {
-		t.Fatalf("weft agent inbox failed (code=%d): %s", code, out)
+		t.Fatalf("dr agent inbox failed (code=%d): %s", code, out)
 	}
 
-	// 5. weft close <blk> closes the block cleanly.
+	// 5. dr close <blk> closes the block cleanly.
 	out, code = run("close", blkID)
 	if code != 0 {
-		t.Fatalf("weft close failed (code=%d): %s", code, out)
+		t.Fatalf("dr close failed (code=%d): %s", code, out)
 	}
 }

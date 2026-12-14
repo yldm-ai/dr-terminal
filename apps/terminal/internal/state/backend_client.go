@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// ClientBackend connects to a remote or daemon Weft server via pkg/client + MirrorConn.
+// ClientBackend connects to a remote or daemon DR Terminal server via pkg/client + MirrorConn.
 type ClientBackend struct {
 	addr     string
 	cli      *client.Client
@@ -25,7 +25,7 @@ func DialClientBackend(ctx context.Context, addr, token string) (*ClientBackend,
 		Timeout: 5 * time.Second,
 		Token:   token,
 		ClientInfo: protocol.ClientInfo{
-			Name:     "Weft",
+			Name:     "DR Terminal",
 			Version:  "1.0.0",
 			Platform: runtime.GOOS + "/" + runtime.GOARCH,
 			Kind:     "gui",
@@ -68,7 +68,7 @@ func (b *ClientBackend) Close() error {
 func (b *ClientBackend) Client() *client.Client { return b.cli }
 
 // SetOnClientPerform registers the handler for server-to-client client.perform RPCs
-// (used by `weft open` and `weft do -C`).
+// (used by `dr open` and `dr do -C`).
 func (b *ClientBackend) SetOnClientPerform(fn func(req client.ClientPerformRequest) (any, error)) {
 	if b.cli != nil {
 		b.cli.SetOnClientPerform(fn)

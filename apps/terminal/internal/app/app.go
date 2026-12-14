@@ -1,26 +1,25 @@
 package app
 
 import (
-	"runtime"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/inspector"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/keyengine"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/mobileui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/pairing"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/palette"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/quickselect"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/settings"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/sidebar"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/snippets"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/statusbar"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/workspace"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/inspector"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/keyengine"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/mobileui"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/pairing"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/palette"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/quickselect"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/settings"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/sidebar"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/snippets"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/statusbar"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/workspace"
 )
 
 const sidebarSlideDuration = 240 * time.Millisecond
@@ -33,7 +32,7 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 		if winOpts.OnNewWindow == nil {
 			winOpts.OnNewWindow = func() {
 				desktop.OpenWindow(cx, desktop.WindowOptions{
-					Title:  "Weft",
+					Title:  "DR Terminal",
 					Width:  1280,
 					Height: 800,
 				}, NewRoot(opts, nil))
@@ -45,7 +44,7 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 			onStore(store)
 		}
 
-		// Handle weft://pair?... deep links (e.g. from mobile camera QR scans).
+		// Handle dr-terminal://pair?... deep links (e.g. from mobile camera QR scans).
 		cx.OnOpenLinks(func(links []string) {
 			for _, l := range links {
 				store.HandleOpenLink(l)
@@ -57,7 +56,7 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 			store.OpenLocalFiles(paths)
 		})
 
-		// Sync AppKit/UIKit native window appearance (so WindowMaterialSidebar & GlassEffect match Weft's theme).
+		// Sync AppKit/UIKit native window appearance (so WindowMaterialSidebar & GlassEffect match DR Terminal's theme).
 		cx.Effect(func() {
 			scheme := store.Settings.Get().ColorScheme
 			switch scheme {
@@ -72,15 +71,11 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 
 		// Sync initial appearance, native macOS vibrancy material, hidden titlebar, menu bar, and Dock menu.
 		if desktop.IsAvailable(cx) {
-			desktop.SetTitle(cx, "Weft")
-			if runtime.GOOS == "windows" {
-				// Windows 11's own full-height caption buttons, flush with the
-				// window's edge, in place of NSGo's compact rounded ones.
-				desktop.SetTitleBar(cx, desktop.TitleBarHidden, 32)
-				desktop.SetWindowControls(cx, desktop.WindowControls{Style: desktop.WindowControlsSystem})
-			} else {
-				desktop.SetTitleBar(cx, desktop.TitleBarHidden, 44)
-			}
+			desktop.SetTitle(cx, store.Strings().AppName)
+			// Windows 11's own full-height caption buttons, flush with the
+			// window's edge, in place of NSGo's compact rounded ones.
+			desktop.SetTitleBar(cx, desktop.TitleBarHidden, 32)
+			desktop.SetWindowControls(cx, desktop.WindowControls{Style: desktop.WindowControlsSystem})
 			desktop.SetWindowMaterial(cx, desktop.WindowMaterialSidebar)
 			installMenuBar(cx, store)
 			installDockMenu(cx, store)
@@ -111,9 +106,9 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 			if !desktop.IsAvailable(cx) {
 				return
 			}
-			title := "Weft"
+			title := store.Strings().AppName
 			if sess := store.ActiveSession(); sess != nil {
-				title = "Weft — " + sess.Label
+				title = store.Strings().AppName + " — " + sess.Label
 				if w := store.ActiveWindow(); w != nil {
 					title += " · " + w.Label
 				}
@@ -197,7 +192,7 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 		var lastResizeTapAt time.Time
 
 		return core.View{
-			TestID: "weft-root",
+			TestID: "dr-root",
 			StyleFunc: func() core.Style {
 				sa := cx.Env().SafeArea()
 				bg := store.Palette().WindowBG
@@ -503,7 +498,7 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 						toastMotion := core.NewMotion(cx, &motion.ToastEnter)
 						toastMotion.Exit(motion.ToastExit)
 						return core.View{
-							TestID: "weft-toast",
+							TestID: "dr-toast",
 							StyleFunc: func() core.Style {
 								p := store.Palette()
 								return core.Style{
@@ -589,8 +584,8 @@ func installMenuBar(cx *core.Scope, store *state.Store) {
 				{Label: tr.MenuFind, Shortcut: "mod+f", OnSelect: func() { store.Dispatch("client.find.open", nil) }},
 				{Label: tr.CopyMode, OnSelect: func() { store.Dispatch("pane.copy_mode.enter", nil) }},
 				{Separator: true},
-				{Label: tr.MenuClear, OnSelect: func() { store.Dispatch("weft.terminal.clear", nil) }},
-				{Label: tr.MenuReset, OnSelect: func() { store.Dispatch("weft.terminal.reset", nil) }},
+				{Label: tr.MenuClear, OnSelect: func() { store.Dispatch("dr.terminal.clear", nil) }},
+				{Label: tr.MenuReset, OnSelect: func() { store.Dispatch("dr.terminal.reset", nil) }},
 			},
 		},
 		{

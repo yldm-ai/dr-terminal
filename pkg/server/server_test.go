@@ -16,8 +16,8 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func startTestServer(t *testing.T, opts Options) *Server {
@@ -26,7 +26,7 @@ func startTestServer(t *testing.T, opts Options) *Server {
 	if opts.SocketPath == "" {
 		// macOS limits Unix domain socket paths to 104 bytes (sun_path),
 		// which long t.TempDir() test names can exceed.
-		sockDir, err := os.MkdirTemp("", "weft-sock-*")
+		sockDir, err := os.MkdirTemp("", "dr-sock-*")
 		if err != nil {
 			t.Fatalf("MkdirTemp sockDir: %v", err)
 		}
@@ -98,7 +98,7 @@ func TestServerUnixAndMirrorTerminalE2E(t *testing.T) {
 	boot, err := c.Bootstrap(ctx, client.BootstrapParams{
 		Label:           "main",
 		CreateIfMissing: true,
-		Command:         []string{"/bin/sh"},
+		Command:         []string{"cmd.exe"},
 	})
 	if err != nil {
 		t.Fatalf("Bootstrap: %v", err)
@@ -129,11 +129,11 @@ func TestServerUnixAndMirrorTerminalE2E(t *testing.T) {
 	defer clientTerm.Close()
 
 	// Write a command and verify env vars + output appear cell-for-cell in clientTerm!
-	if err := c.TerminalWrite(ctx, sessID, blkID, []byte("echo WEFT_OK:$WEFT_BLOCK:$WEFT_SESSION\r")); err != nil {
+	if err := c.TerminalWrite(ctx, sessID, blkID, []byte("echo DR_OK:%DR_BLOCK%:%DR_SESSION%\r")); err != nil {
 		t.Fatalf("TerminalWrite: %v", err)
 	}
 
-	expected := "WEFT_OK:" + blkID + ":" + sessID
+	expected := "DR_OK:" + blkID + ":" + sessID
 	waitUntil(t, 5*time.Second, "mirror terminal output", func() bool {
 		return strings.Contains(clientTerm.Text(), expected)
 	})
@@ -144,7 +144,7 @@ func TestServerUnixAndMirrorTerminalE2E(t *testing.T) {
 		t.Fatalf("TerminalFormat plain: %+v err=%v", plain, err)
 	}
 	ansiRes, err := c.TerminalFormat(ctx, sessID, blkID, client.TerminalFormatParams{Format: "ansi"})
-	if err != nil || !strings.Contains(ansiRes.Content, "WEFT_OK:"+blkID) || !strings.Contains(ansiRes.Content, "\x1b[") {
+	if err != nil || !strings.Contains(ansiRes.Content, "DR_OK:"+blkID) || !strings.Contains(ansiRes.Content, "\x1b[") {
 		t.Fatalf("TerminalFormat ansi: %+v err=%v", ansiRes, err)
 	}
 	htmlRes, err := c.TerminalFormat(ctx, sessID, blkID, client.TerminalFormatParams{Format: "html"})
@@ -198,7 +198,7 @@ func TestServerWebSocketAndTCPTokenAuth(t *testing.T) {
 
 	sess, err := wsClient.CreateSession(ctx, client.CreateSessionParams{
 		Label:   "ws-sess",
-		Command: []string{"/bin/sh", "-c", "echo WS_STREAM_OK; sleep 2"},
+		Command: []string{"cmd.exe", "/c", "echo WS_STREAM_OK& ping -n 3 127.0.0.1 >nul"},
 	})
 	if err != nil {
 		t.Fatalf("WS CreateSession: %v", err)
@@ -263,7 +263,7 @@ func TestServerOSCEventsClientPerformHostsAndExtraBlocks(t *testing.T) {
 		t.Fatalf("dial c1: %v", err)
 	}
 	defer c1.Close()
-	boot1, err := c1.Bootstrap(ctx, client.BootstrapParams{CreateIfMissing: true, Command: []string{"/bin/sh"}})
+	boot1, err := c1.Bootstrap(ctx, client.BootstrapParams{CreateIfMissing: true, Command: []string{"cmd.exe"}})
 	if err != nil {
 		t.Fatalf("c1 bootstrap: %v", err)
 	}
@@ -338,7 +338,7 @@ func TestServerOSCEventsClientPerformHostsAndExtraBlocks(t *testing.T) {
 	}
 	rawStep, err := c1.RawCall(ctx, "block.method", sessID, map[string]any{
 		"block_id": onb.BlockID,
-		"method":   "weft.onboarding.set_step",
+		"method":   "dr.onboarding.set_step",
 		"params":   map[string]any{"step": "done"},
 	})
 	if err != nil || !strings.Contains(string(rawStep), `"completed":true`) {
@@ -443,8 +443,8 @@ func TestServerTunnelListenAndDial(t *testing.T) {
 	}
 	defer c.Close()
 
-	// Test weft.tunnel.dial.
-	raw, err := c.RawCall(ctx, "weft.tunnel.dial", "", map[string]any{
+	// Test dr.tunnel.dial.
+	raw, err := c.RawCall(ctx, "dr.tunnel.dial", "", map[string]any{
 		"network": "tcp",
 		"address": echoLn.Addr().String(),
 	})
@@ -463,7 +463,7 @@ func TestServerTunnelListenAndDial(t *testing.T) {
 	}
 	defer bs.Close()
 
-	msg := "hello-weft-tunnel"
+	msg := "hello-dr-tunnel"
 	if _, err := bs.Write([]byte(msg)); err != nil {
 		t.Fatalf("write tunnel: %v", err)
 	}
@@ -486,7 +486,7 @@ func TestMirrorResizeSyncAndOwnerReleaseOnDisconnect(t *testing.T) {
 	}
 	sess, err := c1.CreateSession(ctx, client.CreateSessionParams{
 		Label:   "resize-sync",
-		Command: []string{"/bin/sh"},
+		Command: []string{"cmd.exe"},
 	})
 	if err != nil {
 		t.Fatalf("CreateSession: %v", err)
@@ -608,7 +608,7 @@ func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 
 	boot, err := c.Bootstrap(ctx, client.BootstrapParams{
 		CreateIfMissing: true,
-		Command:         []string{"/bin/sh"},
+		Command:         []string{"powershell.exe", "-NoLogo", "-NoProfile"},
 	})
 	if err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -617,7 +617,7 @@ func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 	blkID := boot.Session.Windows[0].FocusedBlockID
 
 	// 1. Zero-config Claude Code output straight from the real child PTY via Options.OnOutput.
-	if err := c.TerminalWrite(ctx, sessID, blkID, []byte("printf 'Claude Code v2.1\\nThinking... (Esc to interrupt)\\n'\n")); err != nil {
+	if err := c.TerminalWrite(ctx, sessID, blkID, []byte("Write-Host \"Claude Code v2.1`nThinking... (Esc to interrupt)\"\r")); err != nil {
 		t.Fatalf("write claude working: %v", err)
 	}
 	waitUntil(t, 5*time.Second, "zero-config Claude Code working detection from real PTY", func() bool {
@@ -626,7 +626,7 @@ func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 	})
 
 	// 2. Approval prompt from the real child PTY transitions to blocked.
-	if err := c.TerminalWrite(ctx, sessID, blkID, []byte("printf 'Do you want to proceed? (y/n)\\n'\n")); err != nil {
+	if err := c.TerminalWrite(ctx, sessID, blkID, []byte("Write-Host 'Do you want to proceed? (y/n)'\r")); err != nil {
 		t.Fatalf("write claude approval: %v", err)
 	}
 	waitUntil(t, 5*time.Second, "zero-config Claude Code approval blocked detection from real PTY", func() bool {
@@ -635,7 +635,7 @@ func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 	})
 
 	// 3. Raw OSC 7501 printed directly by the child process inside the real PTY.
-	if err := c.TerminalWrite(ctx, sessID, blkID, []byte(`printf '\033]7501;{"id":"claude","label":"Claude Code","state":"done","message":"All tests green"}\007'`+"\n")); err != nil {
+	if err := c.TerminalWrite(ctx, sessID, blkID, []byte(`[Console]::Write([char]27+']7501;{"id":"claude","label":"Claude Code","state":"done","message":"All tests green"}'+[char]7)`+"\r")); err != nil {
 		t.Fatalf("write raw OSC 7501: %v", err)
 	}
 	waitUntil(t, 5*time.Second, "raw OSC 7501 done status from real PTY", func() bool {
@@ -646,7 +646,7 @@ func TestTerminalBlockRealPTYAgentAndOSCDetection(t *testing.T) {
 
 func TestServerModesSearchClipboardAndSessionRestore(t *testing.T) {
 	stateDir := t.TempDir()
-	sockDir, err := os.MkdirTemp("", "weft-snap-*")
+	sockDir, err := os.MkdirTemp("", "dr-snap-*")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -675,7 +675,7 @@ func TestServerModesSearchClipboardAndSessionRestore(t *testing.T) {
 	boot, err := c1.Bootstrap(ctx, client.BootstrapParams{
 		CreateIfMissing: true,
 		Label:           "Work",
-		Command:         []string{"/bin/sh"},
+		Command:         []string{"powershell.exe", "-NoLogo", "-NoProfile"},
 	})
 	if err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -683,30 +683,30 @@ func TestServerModesSearchClipboardAndSessionRestore(t *testing.T) {
 	sessID := boot.Session.SessionID
 	blkID := boot.Session.Windows[0].FocusedBlockID
 
-	// Test OSC 52 clipboard write + weft.terminal.clipboard_read + weft.terminal.search + modes.
-	// Base64("weft-clip-ok") = "d2VmdC1jbGlwLW9r"
-	if err := c1.TerminalWrite(ctx, sessID, blkID, []byte(`printf '\033]52;c;d2VmdC1jbGlwLW9r\007\033[?2004hWEFT_SEARCH_Needle_42\n'`+"\n")); err != nil {
+	// Test OSC 52 clipboard write + dr.terminal.clipboard_read + dr.terminal.search + modes.
+	// Base64("dr-clip-ok") = "ZHItY2xpcC1vaw=="
+	if err := c1.TerminalWrite(ctx, sessID, blkID, []byte(`[Console]::Write([char]27+']52;c;ZHItY2xpcC1vaw=='+[char]7+[char]27+'[?2004hDR_SEARCH_Needle_42'+[char]10)`+"\r")); err != nil {
 		t.Fatalf("TerminalWrite: %v", err)
 	}
 	waitUntil(t, 5*time.Second, "OSC 52 clipboard populated", func() bool {
-		raw, err := c1.RawCall(ctx, "weft.terminal.clipboard_read", sessID, map[string]any{"block_id": blkID})
-		return err == nil && strings.Contains(string(raw), "weft-clip-ok")
+		raw, err := c1.RawCall(ctx, "dr.terminal.clipboard_read", sessID, map[string]any{"block_id": blkID})
+		return err == nil && strings.Contains(string(raw), "dr-clip-ok")
 	})
-	waitUntil(t, 5*time.Second, "bracketed paste mode reported by weft.terminal.modes", func() bool {
+	waitUntil(t, 5*time.Second, "bracketed paste mode reported by dr.terminal.modes", func() bool {
 		m, err := c1.TerminalModes(ctx, sessID, blkID)
 		return err == nil && m != nil && m.BracketedPaste
 	})
-	rawSearch, err := c1.RawCall(ctx, "weft.terminal.search", sessID, map[string]any{
+	rawSearch, err := c1.RawCall(ctx, "dr.terminal.search", sessID, map[string]any{
 		"block_id":       blkID,
 		"query":          `Needle_\d+`,
 		"regex":          true,
 		"case_sensitive": true,
 	})
-	if err != nil || !strings.Contains(string(rawSearch), "WEFT_SEARCH_Needle_42") {
-		t.Fatalf("weft.terminal.search regex failed: raw=%s err=%v", string(rawSearch), err)
+	if err != nil || !strings.Contains(string(rawSearch), "DR_SEARCH_Needle_42") {
+		t.Fatalf("dr.terminal.search regex failed: raw=%s err=%v", string(rawSearch), err)
 	}
 
-	// Test expanded weft do canonical action (`client.tab.new`).
+	// Test expanded dr do canonical action (`client.tab.new`).
 	if _, err := c1.ClientAction(ctx, sessID, "client.tab.new", map[string]any{"label": "Logs"}); err != nil {
 		t.Fatalf("client.tab.new via ClientAction: %v", err)
 	}
@@ -740,7 +740,7 @@ func TestServerModesSearchClipboardAndSessionRestore(t *testing.T) {
 }
 
 func TestServerPortHelperProcess(t *testing.T) {
-	if os.Getenv("WEFT_SERVER_PORT_HELPER") != "1" {
+	if os.Getenv("DR_SERVER_PORT_HELPER") != "1" {
 		return
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -789,7 +789,7 @@ func TestServerPortsScopedToTerminalBlockTree(t *testing.T) {
 		CreateIfMissing: true,
 		Label:           "PortsWork",
 		Command:         []string{os.Args[0], "-test.run=^TestServerPortHelperProcess$"},
-		Env:             map[string]string{"WEFT_SERVER_PORT_HELPER": "1"},
+		Env:             map[string]string{"DR_SERVER_PORT_HELPER": "1"},
 	})
 	if err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -800,7 +800,7 @@ func TestServerPortsScopedToTerminalBlockTree(t *testing.T) {
 	// Block 2 runs an idle shell with no listening ports.
 	win2, err := c.NewWindow(ctx, sessID, client.NewWindowParams{
 		Label:   "IdleTab",
-		Command: []string{"/bin/sh", "-c", "sleep 30"},
+		Command: []string{"cmd.exe", "/c", "ping -n 31 127.0.0.1 >nul"},
 	})
 	if err != nil {
 		t.Fatalf("NewWindow: %v", err)
@@ -872,7 +872,7 @@ func TestBlockClosePrunesEmptyWindow(t *testing.T) {
 	boot, err := c.Bootstrap(ctx, client.BootstrapParams{
 		CreateIfMissing: true,
 		Label:           "Main",
-		Command:         []string{"/bin/sh", "-c", "sleep 30"},
+		Command:         []string{"cmd.exe", "/c", "ping -n 31 127.0.0.1 >nul"},
 	})
 	if err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -882,7 +882,7 @@ func TestBlockClosePrunesEmptyWindow(t *testing.T) {
 
 	win2, err := c.NewWindow(ctx, sessID, client.NewWindowParams{
 		Label:   "Temp",
-		Command: []string{"/bin/sh", "-c", "sleep 30"},
+		Command: []string{"cmd.exe", "/c", "ping -n 31 127.0.0.1 >nul"},
 	})
 	if err != nil {
 		t.Fatalf("NewWindow: %v", err)

@@ -18,32 +18,32 @@ import (
 	"unicode"
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
-	"github.com/nsgo-dev/weft-app/pkg/agent"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/osc"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/shellint"
-	"github.com/nsgo-dev/weft-app/pkg/sysinfo"
+	"github.com/yldm-ai/dr-terminal/pkg/agent"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/osc"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/shellint"
+	"github.com/yldm-ai/dr-terminal/pkg/sysinfo"
 )
 
 const (
 	defaultTermCols = 80
 	defaultTermRows = 24
 
-	CreatorTerminal      = "weft.terminal"
-	CreatorTerminalShell = "weft.terminal.shell"
-	CreatorFS            = "weft.fs"
-	CreatorFSFull        = "weft.fs.fs"
-	CreatorTunnel        = "weft.tunnel"
-	CreatorOnboarding    = "weft.onboarding"
-	CreatorOnboard2      = "weft.onboarding.onboarding"
-	CreatorBrowser       = "weft.browser"
-	CreatorMarkdown      = "weft.markdown"
-	CreatorDiff          = "weft.diff"
-	CreatorFile          = "weft.file"
+	CreatorTerminal      = "dr.terminal"
+	CreatorTerminalShell = "dr.terminal.shell"
+	CreatorFS            = "dr.fs"
+	CreatorFSFull        = "dr.fs.fs"
+	CreatorTunnel        = "dr.tunnel"
+	CreatorOnboarding    = "dr.onboarding"
+	CreatorOnboard2      = "dr.onboarding.onboarding"
+	CreatorBrowser       = "dr.browser"
+	CreatorMarkdown      = "dr.markdown"
+	CreatorDiff          = "dr.diff"
+	CreatorFile          = "dr.file"
 )
 
-// BlockRuntime is implemented by all runtime block backends hosted inside a Weft Server.
+// BlockRuntime is implemented by all runtime block backends hosted inside a DR Terminal Server.
 type BlockRuntime interface {
 	Flavor() string
 	CreatorName() string
@@ -145,12 +145,12 @@ func NewTerminalBlock(opts TerminalBlockOptions) (*TerminalBlock, error) {
 		}
 	}
 	env = append(env,
-		"WEFT_BLOCK="+opts.BlockID,
-		"WEFT_SESSION="+opts.SessionID,
-		"WEFT_WINDOW="+opts.WindowID,
+		"DR_BLOCK="+opts.BlockID,
+		"DR_SESSION="+opts.SessionID,
+		"DR_WINDOW="+opts.WindowID,
 	)
 	if opts.SocketPath != "" {
-		env = append(env, "WEFT_SOCKET="+opts.SocketPath)
+		env = append(env, "DR_SOCKET="+opts.SocketPath)
 	}
 
 	b := &TerminalBlock{
@@ -291,7 +291,7 @@ func (b *TerminalBlock) ShellPID() int {
 	return pid
 }
 
-// ResolveShellPID returns the block's root PTY child PID, falling back to WEFT_BLOCK
+// ResolveShellPID returns the block's root PTY child PID, falling back to DR_BLOCK
 // environment inspection on direct children of the server when OSC 7502 has not fired
 // (e.g. direct non-shell commands). Workaround until NSGo exposes base/terminal.Terminal.Pid():
 // https://github.com/nsgo-dev/nsgo/issues/3559
@@ -473,7 +473,7 @@ func (b *TerminalBlock) ClearQueuedPrompts() int {
 }
 
 // ExecInPane runs command inside this live shell pane, waits for completion
-// (via OSC 133;D when shell integration is active, or via POSIX sentinels otherwise),
+// (via sentinels printed in the pane's own shell dialect, see execWrapper),
 // and returns the captured output and exact exit code.
 func (b *TerminalBlock) ExecInPane(ctx context.Context, command string, timeout time.Duration) (output string, exitCode int, err error) {
 	command = strings.TrimSpace(command)
@@ -490,16 +490,12 @@ func (b *TerminalBlock) ExecInPane(ctx context.Context, command string, timeout 
 	defer cancel()
 
 	// Use unique begin/end sentinels so exact exit code and stdout/stderr capture work
-	// reliably across zsh, bash, fish, and plain /bin/sh (even when OSC 133 isn't loaded).
-	token := fmt.Sprintf("WEFTEXEC%d", time.Now().UnixNano())
+	// reliably across PowerShell, cmd.exe, and POSIX shells (even when OSC 133 isn't loaded).
+	token := fmt.Sprintf("DREXEC%d", time.Now().UnixNano())
 	beginMark := "__" + token + "_BEGIN__"
 	endPrefix := "__" + token + "_END_"
-	// Emit markers via printf so the echoed input line (which contains printf '...') never
-	// matches the literal output marker lines.
-	wrapped := fmt.Sprintf(
-		"printf '\\n__%s''_BEGIN__\\n'; ( %s ); __weft_ec=$?; printf '\\n__%s''_END_%%d__\\n' \"$__weft_ec\"\r",
-		token, command, token,
-	)
+	program, dialect := paneShell(b.command)
+	wrapped := execWrapper(program, dialect, token, command)
 
 	waker := b.registerWaker()
 	defer b.unregisterWaker(waker)
@@ -867,7 +863,7 @@ func (b *TerminalBlock) Format(params client.TerminalFormatParams) client.Termin
 		}
 	case "html":
 		plain := sliceLines(b.term.Text(), rows, params.Scrollback, params.Lines, params.Trim)
-		content = "<pre class=\"weft-terminal\">" + html.EscapeString(plain) + "</pre>"
+		content = "<pre class=\"dr-terminal\">" + html.EscapeString(plain) + "</pre>"
 		return client.TerminalFormatResult{
 			BlockID: b.id,
 			Format:  format,
@@ -923,7 +919,7 @@ func sliceLines(text string, rows int, scrollback bool, maxLines int, trim bool)
 	return strings.Join(lines, "\n")
 }
 
-// ServeMirror streams base/terminal.Mirror frames to a connected weft.terminal.mirror.v1
+// ServeMirror streams base/terminal.Mirror frames to a connected dr.terminal.mirror.v1
 // client and routes incoming FrameInput / FrameResize frames back to the PTY.
 func (b *TerminalBlock) ServeMirror(ctx context.Context, conn client.DataConn, clientID string) error {
 	defer conn.Close()
@@ -1127,7 +1123,7 @@ func (b *TerminalBlock) HandleEvent(_ context.Context, _ *Server, clientID, even
 }
 
 func (b *TerminalBlock) HandleMethod(ctx context.Context, srv *Server, clientID, method string, params map[string]any) (any, error) {
-	m := strings.TrimPrefix(method, "weft.terminal.")
+	m := strings.TrimPrefix(method, "dr.terminal.")
 	m = strings.TrimPrefix(m, "terminal.")
 
 	switch m {
@@ -1432,7 +1428,7 @@ func decodeWriteData(params map[string]any) ([]byte, error) {
 	return []byte(raw), nil
 }
 
-// encodeKeyFallback translates Weft named key specifications (e.g. "enter",
+// encodeKeyFallback translates DR Terminal named key specifications (e.g. "enter",
 // "ctrl+c", "alt+x", "up", "f5") into VT/ANSI byte sequences.
 // Temporary helper until NSGo exposes Terminal.SendKey (https://github.com/nsgo-dev/nsgo/issues/3055).
 func encodeKeyFallback(name string) []byte {

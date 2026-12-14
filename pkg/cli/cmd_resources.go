@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// --- weft session ---
+// --- dr session ---
 
 func (s *runState) cmdSession(ctx context.Context, args []string) error {
 	sub, rest, err := s.extractLeadingCommand(args)
@@ -225,7 +225,7 @@ func (s *runState) cmdSessionUndoClose(ctx context.Context, args []string) error
 	return nil
 }
 
-// --- weft window ---
+// --- dr window ---
 
 func (s *runState) cmdWindow(ctx context.Context, args []string) error {
 	sub, rest, err := s.extractLeadingCommand(args)
@@ -642,7 +642,7 @@ func (s *runState) cmdWindowClose(ctx context.Context, args []string) error {
 	return nil
 }
 
-// --- weft block ---
+// --- dr block ---
 
 func (s *runState) cmdBlock(ctx context.Context, args []string) error {
 	sub, rest, err := s.extractLeadingCommand(args)
@@ -1132,7 +1132,7 @@ func (s *runState) cmdBlockClose(ctx context.Context, args []string) error {
 	return nil
 }
 
-// --- weft client ---
+// --- dr client ---
 
 func (s *runState) cmdClient(ctx context.Context, args []string) error {
 	sub, rest, err := s.extractLeadingCommand(args)

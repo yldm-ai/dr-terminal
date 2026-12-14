@@ -7,8 +7,8 @@ import (
 
 func TestPairingURIRoundTripAndVariants(t *testing.T) {
 	uri := FormatPairingURI("ws://192.168.1.10:7502", "chal-1", "sec-99", "123-456", "macbook")
-	if !strings.HasPrefix(uri, "weft://pair?") {
-		t.Fatalf("FormatPairingURI = %q, want weft://pair?...", uri)
+	if !strings.HasPrefix(uri, "dr-terminal://pair?") {
+		t.Fatalf("FormatPairingURI = %q, want dr-terminal://pair?...", uri)
 	}
 
 	parsed, err := ParsePairingURI(uri)
@@ -27,9 +27,9 @@ func TestPairingURIRoundTripAndVariants(t *testing.T) {
 		want string
 	}{
 		{"ws://10.0.0.5:7502/", "ws://10.0.0.5:7502"},
-		{"wss://weft.example.com:7502", "wss://weft.example.com:7502"},
+		{"wss://dr.example.com:7502", "wss://dr.example.com:7502"},
 		{"http://192.168.1.5:7502", "ws://192.168.1.5:7502"},
-		{"https://weft.example.com", "wss://weft.example.com"},
+		{"https://dr.example.com", "wss://dr.example.com"},
 		{"192.168.1.20:7502", "ws://192.168.1.20:7502"},
 	}
 	for _, tc := range cases {
@@ -45,8 +45,8 @@ func TestPairingURIRoundTripAndVariants(t *testing.T) {
 	if _, err := ParsePairingURI(""); err == nil {
 		t.Fatalf("expected error for empty URI")
 	}
-	if _, err := ParsePairingURI("weft://other?url=ws://127.0.0.1:7502"); err == nil {
-		t.Fatalf("expected error for invalid weft host")
+	if _, err := ParsePairingURI("dr-terminal://other?url=ws://127.0.0.1:7502"); err == nil {
+		t.Fatalf("expected error for invalid dr host")
 	}
 	if _, err := ParsePairingURI("ftp://127.0.0.1:21"); err == nil {
 		t.Fatalf("expected error for unsupported scheme")

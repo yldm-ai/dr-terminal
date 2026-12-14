@@ -15,12 +15,12 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// APIRevision identifies the Weft control protocol revision spoken by this CLI.
-const APIRevision = "weft.v1"
+// APIRevision identifies the DR Terminal control protocol revision spoken by this CLI.
+const APIRevision = "dr.v1"
 
 // Exit codes returned by App.Run.
 const (
@@ -29,7 +29,7 @@ const (
 	ExitUsage = 2
 )
 
-// ServerRunOptions configures foreground or background Weft daemon execution.
+// ServerRunOptions configures foreground or background DR Terminal daemon execution.
 type ServerRunOptions struct {
 	SocketPath string
 	TCPAddr    string
@@ -56,7 +56,7 @@ type ServerHooks struct {
 	LogsPath      func(socket string) string
 }
 
-// App is the top-level Weft CLI application.
+// App is the top-level DR Terminal CLI application.
 type App struct {
 	Stdin       io.Reader
 	Stdout      io.Writer
@@ -154,20 +154,20 @@ func (s *runState) defaultSocketPath() string {
 	if s.global.Socket != "" {
 		return s.global.Socket
 	}
-	if envSock := s.getenv("WEFT_SOCKET"); envSock != "" {
+	if envSock := s.getenv("DR_SOCKET"); envSock != "" {
 		return envSock
 	}
 	if dir, err := os.UserCacheDir(); err == nil && dir != "" {
-		return filepath.Join(dir, "weft", "server.sock")
+		return filepath.Join(dir, "dr-terminal", "server.sock")
 	}
-	return filepath.Join(os.TempDir(), "weft", "server.sock")
+	return filepath.Join(os.TempDir(), "dr", "server.sock")
 }
 
 func (s *runState) token() string {
 	if s.global.Token != "" {
 		return s.global.Token
 	}
-	return s.getenv("WEFT_TOKEN")
+	return s.getenv("DR_TOKEN")
 }
 
 // resolveDialTarget determines the address to dial and whether it targets a local Unix socket.
@@ -178,10 +178,10 @@ func (s *runState) resolveDialTarget() (addr string, socketPath string, isLocalU
 
 	serverSpec := s.global.Server
 	if serverSpec == "" {
-		serverSpec = s.getenv("WEFT_SERVER")
+		serverSpec = s.getenv("DR_SERVER")
 	}
 	if serverSpec == "" {
-		serverSpec = s.getenv("WEFT_HOST")
+		serverSpec = s.getenv("DR_HOST")
 	}
 
 	if serverSpec != "" {
@@ -203,7 +203,7 @@ func (s *runState) resolveDialTarget() (addr string, socketPath string, isLocalU
 	return "unix://" + sock, sock, true, nil
 }
 
-// dial connects to the configured Weft server, auto-starting the local daemon if enabled.
+// dial connects to the configured DR Terminal server, auto-starting the local daemon if enabled.
 func (s *runState) dial(ctx context.Context) (*client.Client, error) {
 	return s.dialWithAutostart(ctx, s.global.Autostart)
 }
@@ -233,7 +233,7 @@ func (s *runState) dialAddr(ctx context.Context, addr, sockPath string, isLocalU
 
 	opts := client.DialOptions{
 		ClientInfo: protocol.ClientInfo{
-			Name:     "weft-cli",
+			Name:     "dr-cli",
 			Version:  s.version(),
 			Platform: runtime.GOOS + "/" + runtime.GOARCH,
 			Kind:     "cli",
@@ -248,18 +248,18 @@ func (s *runState) dialAddr(ctx context.Context, addr, sockPath string, isLocalU
 	}
 
 	if !autostart || !isLocalUnix || s.app.ServerHooks.StartDaemon == nil {
-		return nil, fmt.Errorf("connect to weft server (%s): %w", addr, err)
+		return nil, fmt.Errorf("connect to dr server (%s): %w", addr, err)
 	}
 
 	if s.global.Verbose {
-		fmt.Fprintf(s.stderr, "weft: starting local server at %s...\n", sockPath)
+		fmt.Fprintf(s.stderr, "dr: starting local server at %s...\n", sockPath)
 	}
 
 	if _, startErr := s.app.ServerHooks.StartDaemon(ctx, ServerRunOptions{
 		SocketPath: sockPath,
 		Verbose:    s.global.Verbose,
 	}); startErr != nil {
-		return nil, fmt.Errorf("connect to weft server (%s): %v (autostart failed: %w)", addr, err, startErr)
+		return nil, fmt.Errorf("connect to dr server (%s): %v (autostart failed: %w)", addr, err, startErr)
 	}
 
 	// Retry dialing briefly while the newly started daemon binds its Unix socket.
@@ -286,7 +286,7 @@ func (s *runState) dialAddr(ctx context.Context, addr, sockPath string, isLocalU
 	if lastErr == nil {
 		lastErr = err
 	}
-	return nil, fmt.Errorf("connect to weft server (%s) after autostart: %w", addr, lastErr)
+	return nil, fmt.Errorf("connect to dr server (%s) after autostart: %w", addr, lastErr)
 }
 
 func minDuration(a, b time.Duration) time.Duration {
@@ -384,7 +384,7 @@ func (s *runState) writeError(err error) {
 		fmt.Fprintln(s.stderr, string(raw))
 		return
 	}
-	fmt.Fprintf(s.stderr, "weft: %v\n", err)
+	fmt.Fprintf(s.stderr, "dr: %v\n", err)
 }
 
 // --- Flag & Argument Parsing ---
@@ -710,7 +710,7 @@ func (s *runState) extractLeadingCommand(args []string) (cmd string, rest []stri
 	return "", nil, nil
 }
 
-// Run executes the Weft CLI with the provided arguments and returns a process exit code.
+// Run executes the DR Terminal CLI with the provided arguments and returns a process exit code.
 // It never calls os.Exit directly.
 func (a *App) Run(ctx context.Context, args []string) int {
 	if ctx == nil {
@@ -903,7 +903,7 @@ func (s *runState) dispatch(ctx context.Context, cmd string, args []string) erro
 	case "help":
 		return s.cmdHelp(args)
 	default:
-		return errUsage("unknown command %q (run 'weft help' for usage)", cmd)
+		return errUsage("unknown command %q (run 'dr help' for usage)", cmd)
 	}
 }
 
@@ -917,10 +917,10 @@ func (s *runState) cmdHelp(args []string) error {
 }
 
 func (s *runState) printRootHelp() {
-	fmt.Fprint(s.stdout, `weft — terminal multiplexer and persistent workspace CLI
+	fmt.Fprint(s.stdout, `dr — terminal multiplexer and persistent workspace CLI
 
 Usage:
-  weft [global flags] <command> [args...]
+  dr [global flags] <command> [args...]
 
 Common Commands:
   new [NAME] [-- CMD...]        Create a new session
@@ -938,14 +938,14 @@ Common Commands:
   send [--newline|--submit] TXT Send text or queue a follow-up prompt
   send-key KEY...               Send named keys (ctrl+c, enter, up, ...)
   capture [--lines N]           Capture terminal screen or scrollback
-  ports [-b BLOCK]              List TCP listening ports owned by Weft panes
+  ports [-b BLOCK]              List TCP listening ports owned by DR Terminal panes
   process, ps [-b BLOCK]        Inspect running process tree in a terminal block
   queue <list|clear|add>        Inspect or manage a pane's FIFO prompt queue
   close [BLOCK]                 Close a pane/block (alias of 'block close')
   kill SESSION...               Destroy one or more sessions
   open TARGET...                Open a URL or file on a client
-  cp [-r] SRC DST               Copy files to/from a remote Weft server
-  forward, fwd -L/-R SPEC       Forward TCP or Unix ports through Weft
+  cp [-r] SRC DST               Copy files to/from a remote DR Terminal server
+  forward, fwd -L/-R SPEC       Forward TCP or Unix ports through DR Terminal
 
 Layout Commands:
   focus [TARGET | --direction]  Focus a block, window, or direction
@@ -965,11 +965,11 @@ Automation Commands:
   wait [-b|-w|-s TARGET]        Wait until a block, window, or session ends
   status STATE [MSG...]         Report explicit agent/program status (working/blocked/done/error/idle)
   agent <list|status|hooks>     Inspect coding agents or install Claude/Codex/Gemini status hooks
-  api <list|describe|call>      Inspect and invoke raw Weft JSON-RPC methods
+  api <list|describe|call>      Inspect and invoke raw DR Terminal JSON-RPC methods
   actions [-C CLIENT]           List server, Lua, block, and client actions
 
 Server, Config & Utility Commands:
-  server <subcommand>           Manage Weft daemon (run, start, status, logs, stop, stdio, pair)
+  server <subcommand>           Manage DR Terminal daemon (run, start, status, logs, stop, stdio, pair)
   pair <subcommand>             Pair mobile/remote devices via QR code (open, status, confirm, reject, close, ls, remove)
   config <check|reload|path>    Validate or reload Lua configuration
   keymap                        Show active keybindings, modes, and config hash
@@ -983,10 +983,10 @@ Server, Config & Utility Commands:
 
 Global Flags:
   -S, --server SERVER           Host label or address (unix://, tcp://, ws://, ssh://)
-      --socket PATH             Explicit Unix socket path (overrides WEFT_SOCKET)
+      --socket PATH             Explicit Unix socket path (overrides DR_SOCKET)
   -C, --client CLIENT           Target client ID or label
   -s, --session SESSION         Target session ID, label, or 1-based index
-  -b, --block BLOCK             Target block ID, label, or 1-based index (default: $WEFT_BLOCK)
+  -b, --block BLOCK             Target block ID, label, or 1-based index (default: $DR_BLOCK)
   -w, --window WINDOW           Target window ID, label, or 1-based index
       --json                    Emit structured JSON output
       --autostart               Auto-start local daemon if needed (default true; --no-autostart)
@@ -998,9 +998,9 @@ Global Flags:
 }
 
 var commandHelpText = map[string]string{
-	"new": `Usage: weft new [NAME] [--dir DIR] [--host HOST] [-- COMMAND...]
+	"new": `Usage: dr new [NAME] [--dir DIR] [--host HOST] [-- COMMAND...]
 
-Create a new Weft session (alias of 'weft session new').
+Create a new DR Terminal session (alias of 'dr session new').
 
 Flags:
   --label, --name NAME   Session label
@@ -1010,68 +1010,68 @@ Flags:
   --cols N               Initial terminal columns
   --rows N               Initial terminal rows
 `,
-	"ls": `Usage: weft ls [flags]
+	"ls": `Usage: dr ls [flags]
 
-List active Weft sessions (alias: list).
+List active DR Terminal sessions (alias: list).
 `,
-	"list": `Usage: weft list [flags]
+	"list": `Usage: dr list [flags]
 
-List active Weft sessions (alias: ls).
+List active DR Terminal sessions (alias: ls).
 `,
-	"exec": `Usage: weft exec [-b BLOCK] [--timeout-sec N] [--json] -- <command...>
+	"exec": `Usage: dr exec [-b BLOCK] [--timeout-sec N] [--json] -- <command...>
 
 Run a command synchronously inside an existing interactive shell pane and return its output and exact exit code.
 `,
-	"pane": `Usage: weft pane <run|exec|list|capture|split|close> [args...]
+	"pane": `Usage: dr pane <run|exec|list|capture|split|close> [args...]
 
 Concise aliases for operating on terminal panes.
 `,
-	"ports": `Usage: weft ports [-b BLOCK] [-s SESSION] [--json]
+	"ports": `Usage: dr ports [-b BLOCK] [-s SESSION] [--json]
 
-List TCP listening ports owned by terminal block process trees on the connected Weft host.
+List TCP listening ports owned by terminal block process trees on the connected DR Terminal host.
 Pass -b BLOCK (or a positional BLOCK target) to inspect only a single block.
 `,
-	"process": `Usage: weft process [-b BLOCK] [--json]
+	"process": `Usage: dr process [-b BLOCK] [--json]
 
 Inspect the live process tree running inside a terminal block (alias: ps).
 `,
-	"ps": `Usage: weft ps [-b BLOCK] [--json]
+	"ps": `Usage: dr ps [-b BLOCK] [--json]
 
-Alias of 'weft process'. Inspect the live process tree running inside a terminal block.
+Alias of 'dr process'. Inspect the live process tree running inside a terminal block.
 `,
-	"queue": `Usage: weft queue <list|clear|add> [-b BLOCK] [TEXT...] [--now] [--json]
+	"queue": `Usage: dr queue <list|clear|add> [-b BLOCK] [TEXT...] [--now] [--json]
 
 List, clear, or enqueue follow-up prompts on a terminal pane's FIFO prompt queue.
 `,
-	"close": `Usage: weft close [BLOCK]
+	"close": `Usage: dr close [BLOCK]
 
-Close a block/pane (alias of 'weft block close'). Automatically prunes the owning window when its last block closes.
+Close a block/pane (alias of 'dr block close'). Automatically prunes the owning window when its last block closes.
 `,
-	"browser": `Usage: weft browser [open] [URL] [--split right|down]
+	"browser": `Usage: dr browser [open] [URL] [--split right|down]
 
 Open a built-in WebView browser split pane beside the active pane.
 `,
-	"diff": `Usage: weft diff [DIR] [--staged|--branch] [--dir DIR] [--split right|down]
+	"diff": `Usage: dr diff [DIR] [--staged|--branch] [--dir DIR] [--split right|down]
 
 Open a live Git Diff viewer split pane beside the active pane.
 `,
-	"view": `Usage: weft view [open] <FILE> [--split right|down]
+	"view": `Usage: dr view [open] <FILE> [--split right|down]
 
 Open a built-in read-only file viewer split pane (auto-detects Markdown).
 `,
-	"markdown": `Usage: weft markdown [open] <FILE> [--split right|down]
+	"markdown": `Usage: dr markdown [open] <FILE> [--split right|down]
 
 Open a built-in Markdown preview split pane.
 `,
-	"recipe": `Usage: weft recipe <list|save|open|delete> [args...]
+	"recipe": `Usage: dr recipe <list|save|open|delete> [args...]
 
 Manage reusable multi-pane workspace layout recipes.
 `,
-	"import": `Usage: weft import <ghostty|kitty|alacritty> [--path FILE] [--apply] [--json]
+	"import": `Usage: dr import <ghostty|kitty|alacritty> [--path FILE] [--apply] [--json]
 
-Convert an external terminal configuration into Weft Lua settings.
+Convert an external terminal configuration into DR Terminal Lua settings.
 `,
-	"run": `Usage: weft run [--wait] [--dir DIR] [--label NAME] -- COMMAND...
+	"run": `Usage: dr run [--wait] [--dir DIR] [--label NAME] -- COMMAND...
 
 Run a command in a new window/block. With --wait, waits until the process exits
 and returns its exit status (or JSON summary with --json).
@@ -1083,7 +1083,7 @@ Flags:
   --host HOST            Target host ID
   --creator NAME         Block creator name
 `,
-	"split": `Usage: weft split [--split=right|left|above|below|auto] [-b BLOCK] [--dir DIR] [-- COMMAND...]
+	"split": `Usage: dr split [--split=right|left|above|below|auto] [-b BLOCK] [--dir DIR] [-- COMMAND...]
 
 Split the target or focused block.
 
@@ -1096,15 +1096,15 @@ Flags:
   --creator NAME         Block creator name
   --float                Create as a floating layer instead of a tiled split
 `,
-	"do": `Usage: weft do ACTION [key=val ...]
-       weft do --lua SCRIPT [key=val ...]
+	"do": `Usage: dr do ACTION [key=val ...]
+       dr do --lua SCRIPT [key=val ...]
 
 Perform an action on the server, on a connected client (-C), or run a sandboxed Lua snippet.
 
 Flags:
-  --lua SCRIPT           Execute a Lua snippet with weft.call / weft.client.queue
+  --lua SCRIPT           Execute a Lua snippet with dr.call / dr.client.queue
 `,
-	"send": `Usage: weft send [-b BLOCK] [--newline] [--paste] TEXT...
+	"send": `Usage: dr send [-b BLOCK] [--newline] [--paste] TEXT...
 
 Write text or bracketed paste input to a terminal block. Reads stdin if no text is provided.
 
@@ -1113,11 +1113,11 @@ Flags:
   --enter                Append carriage return (\r) after text
   --paste                Wrap text in bracketed paste escape sequences
 `,
-	"send-key": `Usage: weft send-key [-b BLOCK] KEY...
+	"send-key": `Usage: dr send-key [-b BLOCK] KEY...
 
 Send one or more named keys (e.g. ctrl+c, enter, escape, up, ctrl+a) to a terminal block.
 `,
-	"capture": `Usage: weft capture [-b BLOCK] [--trim] [--format text|ansi|html] [--scrollback] [--lines N]
+	"capture": `Usage: dr capture [-b BLOCK] [--trim] [--format text|ansi|html] [--scrollback] [--lines N]
 
 Capture terminal screen or scrollback output from a block.
 
@@ -1128,38 +1128,38 @@ Flags:
   --lines N              Maximum number of lines to capture
   --trim                 Trim trailing empty lines and whitespace
 `,
-	"kill": `Usage: weft kill SESSION...
+	"kill": `Usage: dr kill SESSION...
 
-Destroy one or more Weft sessions.
+Destroy one or more DR Terminal sessions.
 `,
-	"open": `Usage: weft open TARGET...
+	"open": `Usage: dr open TARGET...
 
-Open one or more URLs or file paths via a connected Weft client (or locally with --local).
+Open one or more URLs or file paths via a connected DR Terminal client (or locally with --local).
 
 Flags:
   --local                Open directly on the local machine instead of via a connected client
 `,
-	"cp": `Usage: weft cp [-r] SRC DST
+	"cp": `Usage: dr cp [-r] SRC DST
 
-Copy files or directories between the local machine and a remote Weft server.
+Copy files or directories between the local machine and a remote DR Terminal server.
 Remote paths use HOST:PATH (where HOST is a configured host label or server address).
 
 Flags:
   -r, --recursive        Copy directories recursively
 `,
-	"forward": `Usage: weft forward (-L [bind:]port:target | -R [bind:]port:target)...
+	"forward": `Usage: dr forward (-L [bind:]port:target | -R [bind:]port:target)...
 
-Forward local (-L) or remote (-R) TCP/Unix ports over a Weft connection (alias: fwd).
+Forward local (-L) or remote (-R) TCP/Unix ports over a DR Terminal connection (alias: fwd).
 
 Flags:
   -L SPEC                Local forward: [bind_host:]local_port:remote_host:remote_port
   -R SPEC                Remote forward: [bind_host:]remote_port:local_host:local_port
 `,
-	"fwd": `Usage: weft fwd (-L [bind:]port:target | -R [bind:]port:target)...
+	"fwd": `Usage: dr fwd (-L [bind:]port:target | -R [bind:]port:target)...
 
-Alias of 'weft forward'.
+Alias of 'dr forward'.
 `,
-	"focus": `Usage: weft focus [TARGET | --direction left|right|up|down|next|prev | --back]
+	"focus": `Usage: dr focus [TARGET | --direction left|right|up|down|next|prev | --back]
 
 Focus a specific block or window, move focus in a direction, or step back in focus history.
 
@@ -1167,7 +1167,7 @@ Flags:
   --direction, -d DIR    Directional focus: left, right, up, down, next, prev
   --back                 Focus previous entry in focus history
 `,
-	"zoom": `Usage: weft zoom [BLOCK] [--on | --off | --toggle]
+	"zoom": `Usage: dr zoom [BLOCK] [--on | --off | --toggle]
 
 Toggle or explicitly enable/disable zoom on a block.
 
@@ -1176,7 +1176,7 @@ Flags:
   --off                  Ensure block is unzoomed
   --toggle               Toggle zoom state (default)
 `,
-	"move": `Usage: weft move BLOCK --beside TARGET --split=right|left|above|below
+	"move": `Usage: dr move BLOCK --beside TARGET --split=right|left|above|below
 
 Move a block beside another block, to another window, or to a floating layer.
 
@@ -1186,11 +1186,11 @@ Flags:
   --window WINDOW        Target window ID or label
   --float                Convert block to a floating layer
 `,
-	"swap": `Usage: weft swap BLOCK_A BLOCK_B
+	"swap": `Usage: dr swap BLOCK_A BLOCK_B
 
 Swap the layout positions of two blocks.
 `,
-	"resize": `Usage: weft resize [-b BLOCK] --direction left|right|up|down [--amount N | --delta F | --ratio F]
+	"resize": `Usage: dr resize [-b BLOCK] --direction left|right|up|down [--amount N | --delta F | --ratio F]
 
 Resize a pane in the split tree.
 
@@ -1200,7 +1200,7 @@ Flags:
   --delta FLOAT          Explicit normalized delta (-0.5 to 0.5)
   --ratio FLOAT          Explicit split ratio (0.1 to 0.9)
 `,
-	"session": `Usage: weft session <subcommand> [args...]
+	"session": `Usage: dr session <subcommand> [args...]
 
 Subcommands:
   new [NAME] [-- CMD...]   Create a new session
@@ -1211,7 +1211,7 @@ Subcommands:
   kill SESSION...          Destroy one or more sessions
   undo-close               Undo the last closed block/window in the session
 `,
-	"window": `Usage: weft window <subcommand> [args...]
+	"window": `Usage: dr window <subcommand> [args...]
 
 Subcommands:
   new [NAME] [-- CMD...]   Create a new window in the session
@@ -1222,7 +1222,7 @@ Subcommands:
   rename [WINDOW] LABEL    Rename a window
   close [WINDOW]           Close a window
 `,
-	"block": `Usage: weft block <subcommand> [args...]
+	"block": `Usage: dr block <subcommand> [args...]
 
 Subcommands:
   new [--creator TYPE]     Create a new block
@@ -1241,31 +1241,31 @@ Subcommands:
   rename [BLOCK] LABEL     Rename a block
   close [BLOCK]            Close a block
 `,
-	"client": `Usage: weft client <subcommand> [args...]
+	"client": `Usage: dr client <subcommand> [args...]
 
 Subcommands:
   ls, list                 List connected clients
   inspect [CLIENT]         Inspect a connected client
   rename [CLIENT] LABEL    Set a client's label
 `,
-	"events": `Usage: weft events [-s SESSION] [--type TYPE] [--json]
+	"events": `Usage: dr events [-s SESSION] [--type TYPE] [--json]
 
 Stream live server events. Emits NDJSON lines when --json is set.
 
 Flags:
   --type, --filter TYPE    Filter events by type (repeatable or comma-separated)
 `,
-	"wait": `Usage: weft wait [-b BLOCK | -w WINDOW | -s SESSION] [--status STATE] [--timeout DUR]
+	"wait": `Usage: dr wait [-b BLOCK | -w WINDOW | -s SESSION] [--status STATE] [--timeout DUR]
 
 Wait until a target block exits, a window/session closes, or a block reaches a program status.
 
 Flags:
   --status STATE           Wait for OSC 7501 status (e.g. done,blocked,error,idle)
 `,
-	"status": `Usage: weft status <working|blocked|done|error|idle|clear> [message...] [flags]
+	"status": `Usage: dr status <working|blocked|done|error|idle|clear> [message...] [flags]
 
-Report explicit agent/program status to the current Weft terminal block.
-Uses server RPC when WEFT_SOCKET and WEFT_BLOCK are set; otherwise emits OSC 7501.
+Report explicit agent/program status to the current DR Terminal block.
+Uses server RPC when DR_SOCKET and DR_BLOCK are set; otherwise emits OSC 7501.
 
 Flags:
   -a, --agent NAME         Agent identifier (claude, codex, gemini, opencode, aider, goose, amp, cursor)
@@ -1273,7 +1273,7 @@ Flags:
   -p, --progress VALUE     Progress percentage (0..100 or 0..1)
       --osc                Always emit raw OSC 7501 sequence to stdout
 `,
-	"agent": `Usage: weft agent <subcommand> [args...]
+	"agent": `Usage: dr agent <subcommand> [args...]
 
 Inspect supported AI coding agents, list live agent statuses, or manage native hooks.
 
@@ -1281,33 +1281,33 @@ Subcommands:
   list, ls                                       List all supported coding agents
   status                                         Show active coding agents across all sessions
   hooks print <claude|codex|gemini>              Print hook config snippet for an agent
-  hooks install <claude|codex|gemini|all>        Idempotently merge Weft hooks into agent config
-  hooks uninstall <claude|codex|gemini|all>      Remove Weft hooks without touching user hooks
-  hooks status|doctor [claude|codex|gemini|all]  Verify hook installation and weft PATH
+  hooks install <claude|codex|gemini|all>        Idempotently merge DR Terminal hooks into agent config
+  hooks uninstall <claude|codex|gemini|all>      Remove DR Terminal hooks without touching user hooks
+  hooks status|doctor [claude|codex|gemini|all]  Verify hook installation and dr PATH
 `,
-	"api": `Usage: weft api <subcommand> [args...]
+	"api": `Usage: dr api <subcommand> [args...]
 
 Subcommands:
   list, ls                                 List server JSON-RPC methods
   describe METHOD                          Describe a JSON-RPC method and its schemas
   call [-s SESSION] METHOD [k=v... | JSON] Invoke a raw JSON-RPC method
 `,
-	"actions": `Usage: weft actions [-C CLIENT]
+	"actions": `Usage: dr actions [-C CLIENT]
 
 List server, Lua config, block, and client actions.
 `,
-	"server": `Usage: weft server <subcommand> [args...]
+	"server": `Usage: dr server <subcommand> [args...]
 
 Subcommands:
-  run [flags]              Run the Weft server in the foreground
-  start [flags]            Start the Weft server daemon in the background
+  run [flags]              Run the DR Terminal server in the foreground
+  start [flags]            Start the DR Terminal server daemon in the background
   status                   Check server health and counters
   logs [-n N]              Display recent server log lines
-  stop [--if-idle]         Stop the running Weft server
+  stop [--if-idle]         Stop the running DR Terminal server
   stdio                    Bridge control/data traffic over stdin/stdout
-  pair <subcommand>        Alias of 'weft pair'
+  pair <subcommand>        Alias of 'dr pair'
 `,
-	"pair": `Usage: weft pair <subcommand> [args...]
+	"pair": `Usage: dr pair <subcommand> [args...]
 
 Subcommands:
   open [--ttl 5m]          Open a pairing window and display a scannable QR code
@@ -1318,47 +1318,47 @@ Subcommands:
   ls, list                 List paired devices
   remove, rm DEVICE_ID     Revoke a paired device token and disconnect its sessions
 `,
-	"config": `Usage: weft config <subcommand> [args...]
+	"config": `Usage: dr config <subcommand> [args...]
 
 Subcommands:
   init [--force] [PATH]    Write a starter init.lua configuration file
   get [KEY]                Print evaluated Lua settings (all or one key)
   check [PATH]             Validate Lua configuration file (alias: validate)
-  reload                   Reload configuration on the running Weft server
+  reload                   Reload configuration on the running DR Terminal server
   path                     Print the active configuration file path
 `,
-	"keymap": `Usage: weft keymap [--config PATH] [--mode MODE]
+	"keymap": `Usage: dr keymap [--config PATH] [--mode MODE]
 
 Display active keybindings, modes, config path, existence, generation, and SHA-256 hash.
 
 Flags:
-  --config PATH            Path to init.lua (default: standard Weft config path)
+  --config PATH            Path to init.lua (default: standard DR Terminal config path)
   --mode MODE              Filter bindings to a specific mode
 `,
-	"hosts": `Usage: weft hosts <subcommand> [args...]
+	"hosts": `Usage: dr hosts <subcommand> [args...]
 
 Subcommands:
   ls, list                 List saved remote hosts
   add LABEL ADDRESS        Add or update a host shortcut in hosts.list
   remove LABEL_OR_ID       Remove a host shortcut from hosts.list
 `,
-	"whoami": `Usage: weft whoami [flags]
+	"whoami": `Usage: dr whoami [flags]
 
 Display caller identity, server endpoint, PID, version, and current session/window/block context.
 `,
-	"terminfo": `Usage: weft terminfo <show|install>
+	"terminfo": `Usage: dr terminfo <show|install>
 
-Inspect or install the Weft terminal type definition (xterm-256color).
+Inspect or install the DR Terminal type definition (xterm-256color).
 `,
-	"completion": `Usage: weft completion <bash|zsh|fish>
+	"completion": `Usage: dr completion <bash|zsh|fish>
 
 Generate shell completion scripts for bash, zsh, or fish.
 `,
-	"skill": `Usage: weft skill <show|setup|remove>
+	"skill": `Usage: dr skill <show|setup|remove>
 
-Display, install, or remove the built-in AI coding agent guide for Weft CLI.
+Display, install, or remove the built-in AI coding agent guide for DR Terminal CLI.
 `,
-	"version": `Usage: weft version [flags]
+	"version": `Usage: dr version [flags]
 
 Print CLI version, commit, build timestamp, API revision, and Go runtime version.
 `,

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // MaxBufferSize bounds the accumulated payload of a single OSC sequence (64 KiB)
@@ -227,7 +227,7 @@ func (p *Parser) dispatch(payload string) {
 	}
 }
 
-// handleOSC7502 parses Weft shell metadata reports such as "pid=12345".
+// handleOSC7502 parses DR Terminal shell metadata reports such as "pid=12345".
 func (p *Parser) handleOSC7502(body string) {
 	if p.cb.OnShellPID == nil {
 		return
@@ -395,7 +395,7 @@ func parseProgressValue(raw string) (*float64, bool) {
 	return &v, true
 }
 
-// handleOSC7501 parses Weft Program Status reports in JSON, key-value (semicolon or comma),
+// handleOSC7501 parses DR Terminal Program Status reports in JSON, key-value (semicolon or comma),
 // or shorthand state-first format.
 func (p *Parser) handleOSC7501(body string) {
 	if p.cb.OnStatus == nil {
@@ -514,7 +514,7 @@ func applyStatusKV(status *protocol.ProgramStatus, s string, sep byte) bool {
 	return matched > 0
 }
 
-// handleOSC7577 parses Weft Resume Records in JSON or key-value format.
+// handleOSC7577 parses DR Terminal Resume Records in JSON or key-value format.
 func (p *Parser) handleOSC7577(body string) {
 	if p.cb.OnResume == nil {
 		return

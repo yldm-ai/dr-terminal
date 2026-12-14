@@ -74,7 +74,7 @@ type ServerVersion struct {
 	GoVersion string `json:"go_version,omitempty"`
 }
 
-// ServerStatus summarizes runtime health and counters for the Weft daemon.
+// ServerStatus summarizes runtime health and counters for the DR Terminal daemon.
 type ServerStatus struct {
 	Running       bool          `json:"running"`
 	PID           int           `json:"pid,omitempty"`
@@ -101,7 +101,7 @@ type SessionSummary struct {
 	UpdatedAt      time.Time `json:"updated_at,omitempty"`
 }
 
-// SessionView is the full serialized snapshot of a Weft session.
+// SessionView is the full serialized snapshot of a DR Terminal session.
 type SessionView struct {
 	Revision       uint64       `json:"revision"`
 	SessionID      string       `json:"session_id"`
@@ -226,7 +226,7 @@ type KeymapResponse struct {
 	Bindings   []KeyBindingSpec `json:"bindings,omitempty"`
 }
 
-// HostConfig describes a local or remote Weft host target.
+// HostConfig describes a local or remote DR Terminal host target.
 type HostConfig struct {
 	HostID     string            `json:"host_id"`
 	Name       string            `json:"name"`
@@ -306,7 +306,7 @@ type ProcessInfo struct {
 	State   string   `json:"state,omitempty"`
 }
 
-// Event represents a sequenced pub/sub notification from the Weft server.
+// Event represents a sequenced pub/sub notification from the DR Terminal server.
 type Event struct {
 	Seq            uint64          `json:"seq"`
 	Type           string          `json:"type"`

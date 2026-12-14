@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	EnvDisable = "WEFT_SHELL_INTEGRATION"
+	EnvDisable = "DR_SHELL_INTEGRATION"
 )
 
 var (
@@ -20,10 +20,10 @@ var (
 )
 
 // Inject returns an updated command and environment that enables automatic
-// Weft shell integration (OSC 133 semantic prompts + OSC 7 CWD reporting) for
+// DR Terminal shell integration (OSC 133 semantic prompts + OSC 7 CWD reporting) for
 // interactive zsh, bash, and fish shells without modifying user dotfiles.
 //
-// Set WEFT_SHELL_INTEGRATION=0 in env or process environment to opt out.
+// Set DR_SHELL_INTEGRATION=0 in env or process environment to opt out.
 func Inject(command []string, env []string) ([]string, []string) {
 	if runtime.GOOS == "windows" || runtime.GOOS == "js" || runtime.GOOS == "ios" || runtime.GOOS == "android" {
 		return command, env
@@ -53,17 +53,17 @@ func Inject(command []string, env []string) ([]string, []string) {
 	}
 
 	outEnv := append([]string(nil), env...)
-	outEnv = setEnv(outEnv, "WEFT_SHELL_INTEGRATION", "1")
+	outEnv = setEnv(outEnv, "DR_SHELL_INTEGRATION", "1")
 
 	switch kind {
 	case "zsh":
 		orig, hasOrig := lookupEnv(outEnv, "ZDOTDIR")
 		if hasOrig {
-			outEnv = setEnv(outEnv, "WEFT_ORIG_ZDOTDIR", orig)
-			outEnv = setEnv(outEnv, "WEFT_HAS_ORIG_ZDOTDIR", "1")
+			outEnv = setEnv(outEnv, "DR_ORIG_ZDOTDIR", orig)
+			outEnv = setEnv(outEnv, "DR_HAS_ORIG_ZDOTDIR", "1")
 		} else {
-			outEnv = setEnv(outEnv, "WEFT_ORIG_ZDOTDIR", "")
-			outEnv = setEnv(outEnv, "WEFT_HAS_ORIG_ZDOTDIR", "0")
+			outEnv = setEnv(outEnv, "DR_ORIG_ZDOTDIR", "")
+			outEnv = setEnv(outEnv, "DR_HAS_ORIG_ZDOTDIR", "0")
 		}
 		outEnv = setEnv(outEnv, "ZDOTDIR", filepath.Join(root, "zsh"))
 		return command, outEnv
@@ -151,7 +151,7 @@ func setEnv(env []string, key, val string) []string {
 func ensureScripts() (string, error) {
 	installOnce.Do(func() {
 		uid := os.Getuid()
-		dir := filepath.Join(os.TempDir(), fmt.Sprintf("weft-shellint-%d", uid))
+		dir := filepath.Join(os.TempDir(), fmt.Sprintf("dr-shellint-%d", uid))
 		installErr = materializeScripts(dir)
 		if installErr == nil {
 			installRoot = dir
@@ -162,12 +162,12 @@ func ensureScripts() (string, error) {
 
 func materializeScripts(root string) error {
 	files := map[string]string{
-		filepath.Join("zsh", ".zshenv"):                                   zshEnvScript,
-		filepath.Join("zsh", ".zprofile"):                                 zshProfileScript,
-		filepath.Join("zsh", ".zshrc"):                                    zshRCScript,
-		filepath.Join("zsh", ".zlogin"):                                   zshLoginScript,
-		filepath.Join("bash", "init.bash"):                                bashInitScript,
-		filepath.Join("fish-data", "fish", "vendor_conf.d", "weft.fish"):  fishInitScript,
+		filepath.Join("zsh", ".zshenv"):                                zshEnvScript,
+		filepath.Join("zsh", ".zprofile"):                              zshProfileScript,
+		filepath.Join("zsh", ".zshrc"):                                 zshRCScript,
+		filepath.Join("zsh", ".zlogin"):                                zshLoginScript,
+		filepath.Join("bash", "init.bash"):                             bashInitScript,
+		filepath.Join("fish-data", "fish", "vendor_conf.d", "dr.fish"): fishInitScript,
 	}
 	for rel, body := range files {
 		full := filepath.Join(root, rel)
@@ -189,57 +189,57 @@ func materializeScripts(root string) error {
 	return nil
 }
 
-const zshEnvScript = `# Weft zsh wrapper (.zshenv) — preserves user dotfiles without modifying them.
-_weft_user_zdotdir="${HOME}"
-if [[ "${WEFT_HAS_ORIG_ZDOTDIR:-0}" == "1" && -n "${WEFT_ORIG_ZDOTDIR:-}" ]]; then
-  _weft_user_zdotdir="${WEFT_ORIG_ZDOTDIR}"
+const zshEnvScript = `# DR Terminal zsh wrapper (.zshenv) — preserves user dotfiles without modifying them.
+_dr_user_zdotdir="${HOME}"
+if [[ "${DR_HAS_ORIG_ZDOTDIR:-0}" == "1" && -n "${DR_ORIG_ZDOTDIR:-}" ]]; then
+  _dr_user_zdotdir="${DR_ORIG_ZDOTDIR}"
 fi
-if [[ -r "${_weft_user_zdotdir}/.zshenv" ]]; then
-  builtin source "${_weft_user_zdotdir}/.zshenv"
-fi
-`
-
-const zshProfileScript = `# Weft zsh wrapper (.zprofile)
-_weft_user_zdotdir="${HOME}"
-if [[ "${WEFT_HAS_ORIG_ZDOTDIR:-0}" == "1" && -n "${WEFT_ORIG_ZDOTDIR:-}" ]]; then
-  _weft_user_zdotdir="${WEFT_ORIG_ZDOTDIR}"
-fi
-if [[ -r "${_weft_user_zdotdir}/.zprofile" ]]; then
-  builtin source "${_weft_user_zdotdir}/.zprofile"
+if [[ -r "${_dr_user_zdotdir}/.zshenv" ]]; then
+  builtin source "${_dr_user_zdotdir}/.zshenv"
 fi
 `
 
-const zshLoginScript = `# Weft zsh wrapper (.zlogin)
-_weft_user_zdotdir="${HOME}"
-if [[ "${WEFT_HAS_ORIG_ZDOTDIR:-0}" == "1" && -n "${WEFT_ORIG_ZDOTDIR:-}" ]]; then
-  _weft_user_zdotdir="${WEFT_ORIG_ZDOTDIR}"
+const zshProfileScript = `# DR Terminal zsh wrapper (.zprofile)
+_dr_user_zdotdir="${HOME}"
+if [[ "${DR_HAS_ORIG_ZDOTDIR:-0}" == "1" && -n "${DR_ORIG_ZDOTDIR:-}" ]]; then
+  _dr_user_zdotdir="${DR_ORIG_ZDOTDIR}"
 fi
-if [[ -r "${_weft_user_zdotdir}/.zlogin" ]]; then
-  builtin source "${_weft_user_zdotdir}/.zlogin"
+if [[ -r "${_dr_user_zdotdir}/.zprofile" ]]; then
+  builtin source "${_dr_user_zdotdir}/.zprofile"
 fi
 `
 
-const zshRCScript = `# Weft zsh shell integration (.zshrc) — OSC 133 semantic prompts + OSC 7 CWD.
-_weft_user_zdotdir="${HOME}"
-if [[ "${WEFT_HAS_ORIG_ZDOTDIR:-0}" == "1" && -n "${WEFT_ORIG_ZDOTDIR:-}" ]]; then
-  _weft_user_zdotdir="${WEFT_ORIG_ZDOTDIR}"
-  export ZDOTDIR="${WEFT_ORIG_ZDOTDIR}"
+const zshLoginScript = `# DR Terminal zsh wrapper (.zlogin)
+_dr_user_zdotdir="${HOME}"
+if [[ "${DR_HAS_ORIG_ZDOTDIR:-0}" == "1" && -n "${DR_ORIG_ZDOTDIR:-}" ]]; then
+  _dr_user_zdotdir="${DR_ORIG_ZDOTDIR}"
+fi
+if [[ -r "${_dr_user_zdotdir}/.zlogin" ]]; then
+  builtin source "${_dr_user_zdotdir}/.zlogin"
+fi
+`
+
+const zshRCScript = `# DR Terminal zsh shell integration (.zshrc) — OSC 133 semantic prompts + OSC 7 CWD.
+_dr_user_zdotdir="${HOME}"
+if [[ "${DR_HAS_ORIG_ZDOTDIR:-0}" == "1" && -n "${DR_ORIG_ZDOTDIR:-}" ]]; then
+  _dr_user_zdotdir="${DR_ORIG_ZDOTDIR}"
+  export ZDOTDIR="${DR_ORIG_ZDOTDIR}"
 else
   unset ZDOTDIR
 fi
-unset WEFT_ORIG_ZDOTDIR WEFT_HAS_ORIG_ZDOTDIR
+unset DR_ORIG_ZDOTDIR DR_HAS_ORIG_ZDOTDIR
 
-if [[ -r "${_weft_user_zdotdir}/.zshrc" ]]; then
-  builtin source "${_weft_user_zdotdir}/.zshrc"
+if [[ -r "${_dr_user_zdotdir}/.zshrc" ]]; then
+  builtin source "${_dr_user_zdotdir}/.zshrc"
 fi
-unset _weft_user_zdotdir
+unset _dr_user_zdotdir
 
-if [[ -z "${_WEFT_ZSH_INTEGRATED:-}" ]]; then
-  _WEFT_ZSH_INTEGRATED=1
-  _weft_cmd_started=0
+if [[ -z "${_DR_ZSH_INTEGRATED:-}" ]]; then
+  _DR_ZSH_INTEGRATED=1
+  _dr_cmd_started=0
   printf '\033]7502;pid=%s\007' "$$"
 
-  _weft_urlencode_pwd() {
+  _dr_urlencode_pwd() {
     local str="$PWD"
     local out="" i c hex
     local LC_ALL=C
@@ -253,37 +253,37 @@ if [[ -z "${_WEFT_ZSH_INTEGRATED:-}" ]]; then
     printf '%s' "$out"
   }
 
-  _weft_precmd() {
+  _dr_precmd() {
     local exit_code=$?
-    if (( _weft_cmd_started )); then
+    if (( _dr_cmd_started )); then
       printf '\033]133;D;%d\007' "$exit_code"
-      _weft_cmd_started=0
+      _dr_cmd_started=0
     fi
-    printf '\033]7;file://%s%s\007' "${HOST:-localhost}" "$(_weft_urlencode_pwd)"
+    printf '\033]7;file://%s%s\007' "${HOST:-localhost}" "$(_dr_urlencode_pwd)"
     printf '\033]133;A\007'
     if [[ "$PS1" != *$'\033]133;B\007'* ]]; then
       PS1="${PS1}%{"$'\033]133;B\007'"%}"
     fi
   }
 
-  _weft_preexec() {
-    _weft_cmd_started=1
+  _dr_preexec() {
+    _dr_cmd_started=1
     local cmd="${1//$'\n'/ }"
     printf '\033]133;C;cmdline=%s\007' "${cmd:0:512}"
   }
 
   autoload -Uz add-zsh-hook 2>/dev/null || true
   if typeset -f add-zsh-hook >/dev/null 2>&1; then
-    add-zsh-hook precmd _weft_precmd
-    add-zsh-hook preexec _weft_preexec
+    add-zsh-hook precmd _dr_precmd
+    add-zsh-hook preexec _dr_preexec
   else
-    precmd_functions+=(_weft_precmd)
-    preexec_functions+=(_weft_preexec)
+    precmd_functions+=(_dr_precmd)
+    preexec_functions+=(_dr_preexec)
   fi
 fi
 `
 
-const bashInitScript = `# Weft bash shell integration — OSC 133 semantic prompts + OSC 7 CWD.
+const bashInitScript = `# DR Terminal bash shell integration — OSC 133 semantic prompts + OSC 7 CWD.
 if [[ -r /etc/profile ]]; then
   source /etc/profile
 fi
@@ -293,28 +293,28 @@ elif [[ -r "${HOME}/.bashrc" ]]; then
   source "${HOME}/.bashrc"
 fi
 
-if [[ -z "${_WEFT_BASH_INTEGRATED:-}" ]]; then
-  _WEFT_BASH_INTEGRATED=1
-  _weft_in_cmd=0
+if [[ -z "${_DR_BASH_INTEGRATED:-}" ]]; then
+  _DR_BASH_INTEGRATED=1
+  _dr_in_cmd=0
   printf '\033]7502;pid=%s\007' "$$"
 
-  _weft_bash_debug() {
+  _dr_bash_debug() {
     [[ -n "${COMP_LINE:-}" ]] && return
     case "${BASH_COMMAND:-}" in
-      _weft_bash_prompt*) return ;;
+      _dr_bash_prompt*) return ;;
     esac
-    if [[ "$_weft_in_cmd" == "0" ]]; then
-      _weft_in_cmd=1
+    if [[ "$_dr_in_cmd" == "0" ]]; then
+      _dr_in_cmd=1
       local cmd="${BASH_COMMAND//$'\n'/ }"
       printf '\033]133;C;cmdline=%s\007' "${cmd:0:512}"
     fi
   }
 
-  _weft_bash_prompt() {
+  _dr_bash_prompt() {
     local exit_code=$?
-    if [[ "$_weft_in_cmd" == "1" ]]; then
+    if [[ "$_dr_in_cmd" == "1" ]]; then
       printf '\033]133;D;%d\007' "$exit_code"
-      _weft_in_cmd=0
+      _dr_in_cmd=0
     fi
     printf '\033]7;file://%s%s\007' "${HOSTNAME:-localhost}" "${PWD// /%20}"
     printf '\033]133;A\007'
@@ -323,31 +323,31 @@ if [[ -z "${_WEFT_BASH_INTEGRATED:-}" ]]; then
     fi
   }
 
-  trap '_weft_bash_debug' DEBUG
+  trap '_dr_bash_debug' DEBUG
   if [[ -n "${PROMPT_COMMAND:-}" ]]; then
-    PROMPT_COMMAND="_weft_bash_prompt; ${PROMPT_COMMAND}"
+    PROMPT_COMMAND="_dr_bash_prompt; ${PROMPT_COMMAND}"
   else
-    PROMPT_COMMAND="_weft_bash_prompt"
+    PROMPT_COMMAND="_dr_bash_prompt"
   fi
 fi
 `
 
-const fishInitScript = `# Weft fish shell integration — OSC 133 semantic prompts + OSC 7 CWD.
-if status is-interactive; and not set -q _WEFT_FISH_INTEGRATED
-  set -g _WEFT_FISH_INTEGRATED 1
+const fishInitScript = `# DR Terminal fish shell integration — OSC 133 semantic prompts + OSC 7 CWD.
+if status is-interactive; and not set -q _DR_FISH_INTEGRATED
+  set -g _DR_FISH_INTEGRATED 1
   printf '\033]7502;pid=%s\007' "$fish_pid"
 
-  function _weft_fish_preexec --on-event fish_preexec
+  function _dr_fish_preexec --on-event fish_preexec
     set -l cmd (string replace -a \n ' ' -- "$argv[1]")
     printf '\033]133;C;cmdline=%s\007' (string sub -l 512 -- "$cmd")
   end
 
-  function _weft_fish_postexec --on-event fish_postexec
+  function _dr_fish_postexec --on-event fish_postexec
     set -l st $status
     printf '\033]133;D;%d\007' $st
   end
 
-  function _weft_fish_prompt --on-event fish_prompt
+  function _dr_fish_prompt --on-event fish_prompt
     set -l host (hostname 2>/dev/null; or echo localhost)
     printf '\033]7;file://%s%s\007' "$host" (string escape --style=url -- "$PWD")
     printf '\033]133;A\007'

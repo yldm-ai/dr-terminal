@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Pairing event types emitted on the Weft control event stream.
+// Pairing event types emitted on the DR Terminal control event stream.
 const (
 	EventPairingOpened    = "pairing.opened"
 	EventPairingRequested = "pairing.requested"
@@ -105,7 +105,7 @@ type PairPollResponse struct {
 	Error    string `json:"error,omitempty"`
 }
 
-// PairingURI holds parsed fields from a weft://pair?... QR URI or raw endpoint.
+// PairingURI holds parsed fields from a dr-terminal://pair?... QR URI or raw endpoint.
 type PairingURI struct {
 	URL         string `json:"url"`
 	ChallengeID string `json:"challenge_id,omitempty"`
@@ -135,7 +135,7 @@ func FormatPairingCode(raw string) string {
 	return digits
 }
 
-// FormatPairingURI builds a canonical weft://pair?... URI suitable for QR encoding.
+// FormatPairingURI builds a canonical dr-terminal://pair?... URI suitable for QR encoding.
 func FormatPairingURI(endpoint, challengeID, secret, code, hostName string) string {
 	q := url.Values{}
 	if endpoint != "" {
@@ -153,10 +153,10 @@ func FormatPairingURI(endpoint, challengeID, secret, code, hostName string) stri
 	if hostName != "" {
 		q.Set("host", hostName)
 	}
-	return "weft://pair?" + q.Encode()
+	return "dr-terminal://pair?" + q.Encode()
 }
 
-// ParsePairingURI parses a weft://pair?... URI, or normalizes a raw ws://, wss://,
+// ParsePairingURI parses a dr-terminal://pair?... URI, or normalizes a raw ws://, wss://,
 // http://, https://, or host:port endpoint into a PairingURI.
 func ParsePairingURI(raw string) (*PairingURI, error) {
 	raw = strings.TrimSpace(raw)
@@ -164,13 +164,13 @@ func ParsePairingURI(raw string) (*PairingURI, error) {
 		return nil, errors.New("protocol: empty pairing URI")
 	}
 
-	if strings.HasPrefix(strings.ToLower(raw), "weft://") {
+	if strings.HasPrefix(strings.ToLower(raw), "dr-terminal://") {
 		u, err := url.Parse(raw)
 		if err != nil {
 			return nil, fmt.Errorf("protocol: invalid pairing URI: %w", err)
 		}
 		if !strings.EqualFold(u.Host, "pair") && strings.Trim(u.Path, "/") != "pair" {
-			return nil, fmt.Errorf("protocol: unsupported weft URI host %q (expected pair)", u.Host)
+			return nil, fmt.Errorf("protocol: unsupported dr URI host %q (expected pair)", u.Host)
 		}
 		q := u.Query()
 		endpoint := strings.TrimSpace(q.Get("url"))

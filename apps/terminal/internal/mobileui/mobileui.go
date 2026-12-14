@@ -7,14 +7,14 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/pane"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/pane"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// View renders the native mobile (iOS / Android) Weft shell with large-title mobile
+// View renders the native mobile (iOS / Android) DR Terminal shell with large-title mobile
 // navigation headers, inset-grouped touch lists, keyboard-aware terminal chrome,
 // and a native pill-indicator bottom navigation bar.
 type View struct {
@@ -593,8 +593,8 @@ func (v View) renderTerminalTab(cx *core.Scope) core.Node {
 									toolChip("mobile-tool-split-right", tr.SplitRight, false, func() { store.Dispatch("pane.split", map[string]any{"direction": "right"}) }),
 									toolChip("mobile-tool-split-down", tr.SplitDown, false, func() { store.Dispatch("pane.split", map[string]any{"direction": "down"}) }),
 									toolChip("mobile-tool-close-pane", tr.Close, false, func() { store.Dispatch("pane.close", nil) }),
-									toolChip("mobile-tool-clear", tr.MenuClear, false, func() { store.Dispatch("weft.terminal.clear", nil) }),
-									toolChip("mobile-tool-reset", tr.MenuReset, false, func() { store.Dispatch("weft.terminal.reset", nil) }),
+									toolChip("mobile-tool-clear", tr.MenuClear, false, func() { store.Dispatch("dr.terminal.clear", nil) }),
+									toolChip("mobile-tool-reset", tr.MenuReset, false, func() { store.Dispatch("dr.terminal.reset", nil) }),
 									toolChip("mobile-tool-readonly", tr.PaneLockedBadge, ro, func() { store.Dispatch("pane.readonly.toggle", nil) }),
 									toolChip("mobile-tool-copy-mode", tr.CopyMode, false, func() { store.Dispatch("pane.copy_mode.enter", nil); toolsOpen.Set(false) }),
 									toolChip("mobile-tool-font-dec", "A−", false, func() { store.Dispatch("client.font.decrease", nil) }),
@@ -1240,7 +1240,7 @@ func (v View) renderDevicesTab(cx *core.Scope, linkInput, codeInput *core.Signal
 			link := strings.TrimSpace(linkInput.Get())
 			code := strings.TrimSpace(codeInput.Get())
 			lower := strings.ToLower(link)
-			if strings.HasPrefix(lower, "weft://") {
+			if strings.HasPrefix(lower, "dr-terminal://") {
 				store.StartMobilePairURI(link)
 				return
 			}

@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // BlockCallbacks routes terminal emulator events back to the Store.
@@ -52,13 +52,15 @@ func (t *tapConn) Resize(cols, rows int) error {
 }
 
 func (t *tapConn) ResizePixels(cols, rows, cellW, cellH int) error {
-	if r, ok := t.inner.(interface{ ResizePixels(int, int, int, int) error }); ok {
+	if r, ok := t.inner.(interface {
+		ResizePixels(int, int, int, int) error
+	}); ok {
 		return r.ResizePixels(cols, rows, cellW, cellH)
 	}
 	return t.Resize(cols, rows)
 }
 
-// Backend abstracts local embedded PTYs / DemoConns vs remote Weft daemon via pkg/client.
+// Backend abstracts local embedded PTYs / DemoConns vs remote DR Terminal daemon via pkg/client.
 type Backend interface {
 	Kind() string
 	Address() string
@@ -67,7 +69,7 @@ type Backend interface {
 	Close() error
 }
 
-// RemoteSyncer is optionally implemented by ClientBackend to mirror actions to a Weft server.
+// RemoteSyncer is optionally implemented by ClientBackend to mirror actions to a DR Terminal server.
 type RemoteSyncer interface {
 	ClientID() string
 	Bootstrap(ctx context.Context) ([]protocol.SessionView, error)
@@ -119,8 +121,8 @@ type DemoConn struct {
 }
 
 var demoFiles = map[string]string{
-	"README.md":  "# Weft Terminal\n\nCross-platform NSGo multiplexer with Ghostty VT.\nType `help` for commands.\n",
-	"init.lua":   "weft.bind('ctrl+a |', 'pane.split', { direction = 'right' })\nweft.bind('ctrl+a -', 'pane.split', { direction = 'down' })\n",
+	"README.md":  "# DR Terminal\n\nCross-platform NSGo multiplexer with Ghostty VT.\nType `help` for commands.\n",
+	"init.lua":   "dr.bind('ctrl+a |', 'pane.split', { direction = 'right' })\ndr.bind('ctrl+a -', 'pane.split', { direction = 'down' })\n",
 	"deploy.log": "2026-12-07 09:00:01 [INFO] build succeeded in 1.42s\n2026-12-07 09:00:02 [INFO] 48 tests passed\n",
 }
 
@@ -129,8 +131,8 @@ func NewDemoConn(name string) *DemoConn {
 	r, w := io.Pipe()
 	c := &DemoConn{out: r, w: w, cols: 80, rows: 24, name: name}
 	go func() {
-		c.print("\x1b]2;weft — %s\x07\x1b]7;file://localhost/workspace/weft\x07", name)
-		c.print("\x1b[1;36mweft\x1b[0m \x1b[2mv1.0.0 (%s/%s)\x1b[0m — type \x1b[32mhelp\x1b[0m\r\n", runtime.GOOS, runtime.GOARCH)
+		c.print("\x1b]2;dr — %s\x07\x1b]7;file://localhost/workspace/dr-terminal\x07", name)
+		c.print("\x1b[1;36mdr\x1b[0m \x1b[2mv1.0.0 (%s/%s)\x1b[0m — type \x1b[32mhelp\x1b[0m\r\n", runtime.GOOS, runtime.GOARCH)
 		c.prompt()
 	}()
 	return c
@@ -157,7 +159,7 @@ func (c *DemoConn) print(format string, args ...any) {
 }
 
 func (c *DemoConn) prompt() {
-	c.print("\x1b[32mweft\x1b[0m:\x1b[34m~/workspace\x1b[0m$ ")
+	c.print("\x1b[32mdr\x1b[0m:\x1b[34m~/workspace\x1b[0m$ ")
 }
 
 func (c *DemoConn) Write(p []byte) (int, error) {

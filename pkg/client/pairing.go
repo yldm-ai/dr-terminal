@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // Pairing JSON-RPC method names shared between pkg/client and pkg/server.
@@ -124,7 +124,7 @@ func pairingHTTPBaseURL(wsEndpoint string) (string, error) {
 	return u.String(), nil
 }
 
-// RequestPairing submits a pairing request to POST /pair/request on the target Weft server.
+// RequestPairing submits a pairing request to POST /pair/request on the target DR Terminal server.
 func RequestPairing(ctx context.Context, wsEndpoint string, payload protocol.PairRequestPayload) (*protocol.PairRequestResponse, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -203,7 +203,7 @@ func PollPairing(ctx context.Context, wsEndpoint, requestID string) (*protocol.P
 	return &out, nil
 }
 
-// PairWithURI parses a weft://pair?... URI, initiates a pairing request, invokes
+// PairWithURI parses a dr-terminal://pair?... URI, initiates a pairing request, invokes
 // onPending once queued, and polls every 400ms until approved, rejected, expired,
 // or ctx is cancelled.
 func PairWithURI(

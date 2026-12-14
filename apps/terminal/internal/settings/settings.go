@@ -7,14 +7,14 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/i18n"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
-	"github.com/nsgo-dev/weft-app/pkg/agent"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/i18n"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/pkg/agent"
 )
 
-// View renders the multi-category Weft Settings modal dialog.
+// View renders the multi-category DR Terminal Settings modal dialog.
 type View struct {
 	Store *state.Store
 }
@@ -138,8 +138,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 								},
 							},
 							core.View{
-								TestID: "settings-close",
-								Label:  store.Strings().Close,
+								TestID:  "settings-close",
+								Label:   store.Strings().Close,
 								OnPress: func(core.PressEvent) { store.SettingsOpen.Set(false) },
 								StyleFunc: func() core.Style {
 									p := store.Palette()
@@ -357,11 +357,15 @@ func (v View) renderInterface(cx *core.Scope) core.Node {
 			stepperRow(store, tr.PanePaddingX,
 				func() string { return fmt.Sprintf("%.0f pt", store.Settings.Get().PanePaddingX) },
 				func() { store.UpdateSettings(func(st *state.Settings) { st.PanePaddingX = max(0, st.PanePaddingX-2) }) },
-				func() { store.UpdateSettings(func(st *state.Settings) { st.PanePaddingX = min(32, st.PanePaddingX+2) }) }),
+				func() {
+					store.UpdateSettings(func(st *state.Settings) { st.PanePaddingX = min(32, st.PanePaddingX+2) })
+				}),
 			stepperRow(store, tr.PanePaddingY,
 				func() string { return fmt.Sprintf("%.0f pt", store.Settings.Get().PanePaddingY) },
 				func() { store.UpdateSettings(func(st *state.Settings) { st.PanePaddingY = max(0, st.PanePaddingY-2) }) },
-				func() { store.UpdateSettings(func(st *state.Settings) { st.PanePaddingY = min(32, st.PanePaddingY+2) }) }),
+				func() {
+					store.UpdateSettings(func(st *state.Settings) { st.PanePaddingY = min(32, st.PanePaddingY+2) })
+				}),
 			toggleRow(store, tr.FillPaddingProgram, "setting-fill-padding",
 				func() bool { return store.Settings.Get().FillPaddingWithProgramColor },
 				func(on bool) { store.UpdateSettings(func(st *state.Settings) { st.FillPaddingWithProgramColor = on }) }),
@@ -533,7 +537,7 @@ func (v View) renderThemes(cx *core.Scope, query *core.Signal[string]) core.Node
 										core.View{
 											Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 5},
 											Children: []core.Node{
-												core.Text{Content: "weft", Style: core.Style{FontSize: 10.5, FontFamily: ui.Mono, FontWeight: ui.Bold, Color: th.Palette[2]}},
+												core.Text{Content: "dr", Style: core.Style{FontSize: 10.5, FontFamily: ui.Mono, FontWeight: ui.Bold, Color: th.Palette[2]}},
 												core.Text{Content: "~/app", Style: core.Style{FontSize: 10.5, FontFamily: ui.Mono, Color: th.Palette[4]}},
 												core.Text{Content: "$ go test", Style: core.Style{FontSize: 10.5, FontFamily: ui.Mono, Color: th.Foreground}},
 											},
@@ -621,8 +625,12 @@ func (v View) renderTerminal(cx *core.Scope) core.Node {
 					}
 					return fmt.Sprintf("%.1f", mc)
 				},
-				func() { store.UpdateSettings(func(st *state.Settings) { st.MinimumContrast = max(0, st.MinimumContrast-0.5) }) },
-				func() { store.UpdateSettings(func(st *state.Settings) { st.MinimumContrast = min(21, st.MinimumContrast+0.5) }) }),
+				func() {
+					store.UpdateSettings(func(st *state.Settings) { st.MinimumContrast = max(0, st.MinimumContrast-0.5) })
+				},
+				func() {
+					store.UpdateSettings(func(st *state.Settings) { st.MinimumContrast = min(21, st.MinimumContrast+0.5) })
+				}),
 			toggleRow(store, tr.OptionAsMeta, "setting-option-meta",
 				func() bool { return store.Settings.Get().OptionAsMeta },
 				func(on bool) { store.UpdateSettings(func(st *state.Settings) { st.OptionAsMeta = on }) }),
@@ -638,7 +646,9 @@ func (v View) renderTerminal(cx *core.Scope) core.Node {
 			stepperRow(store, tr.ScrollbackMB,
 				func() string { return fmt.Sprintf("%d MB", store.Settings.Get().ScrollbackMB) },
 				func() { store.UpdateSettings(func(st *state.Settings) { st.ScrollbackMB = max(1, st.ScrollbackMB-5) }) },
-				func() { store.UpdateSettings(func(st *state.Settings) { st.ScrollbackMB = min(256, st.ScrollbackMB+5) }) }),
+				func() {
+					store.UpdateSettings(func(st *state.Settings) { st.ScrollbackMB = min(256, st.ScrollbackMB+5) })
+				}),
 		},
 	}
 }
@@ -689,7 +699,7 @@ func (v View) renderAgents(cx *core.Scope, rev *core.Signal[int]) core.Node {
 			},
 			Children: []core.Node{
 				core.Text{
-					Content: "weft agent hooks install all",
+					Content: "dr agent hooks install all",
 					Style:   core.Style{FontSize: 11, FontFamily: ui.Mono, Color: p.TextFaint},
 				},
 				ui.Button{

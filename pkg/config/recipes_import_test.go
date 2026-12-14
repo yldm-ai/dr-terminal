@@ -76,7 +76,7 @@ func TestImportGhosttyKittyAlacritty(t *testing.T) {
 		t.Fatalf("unexpected ghostty flags: %+v", imp.Settings)
 	}
 	lua := imp.RenderLuaSnippet()
-	if !strings.Contains(lua, `weft.setting("font_family", "JetBrains Mono")`) {
+	if !strings.Contains(lua, `dr.setting("font_family", "JetBrains Mono")`) {
 		t.Fatalf("unexpected Lua snippet:\n%s", lua)
 	}
 

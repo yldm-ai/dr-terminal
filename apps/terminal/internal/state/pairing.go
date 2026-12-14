@@ -10,13 +10,13 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 const defaultPairSessionTTL = 5 * time.Minute
 
-// SavedPairedHost stores a previously paired desktop Weft host and its bearer token
+// SavedPairedHost stores a previously paired desktop DR Terminal host and its bearer token
 // in cross-platform NSGo app storage (iOS, Android, macOS, Windows, Linux, Web).
 type SavedPairedHost struct {
 	DeviceID string    `json:"device_id"`
@@ -41,14 +41,14 @@ func (s *Store) clientBackend() *ClientBackend {
 	return cb
 }
 
-// IsRemoteConnected reports whether the Store is actively connected to a remote/daemon Weft server.
+// IsRemoteConnected reports whether the Store is actively connected to a remote/daemon DR Terminal server.
 func (s *Store) IsRemoteConnected() bool {
 	cb := s.clientBackend()
 	return cb != nil && cb.Connected()
 }
 
 // OpenPairModal opens the desktop QR Pairing modal and automatically starts a pairing
-// session on the connected Weft server if none is currently open.
+// session on the connected DR Terminal server if none is currently open.
 func (s *Store) OpenPairModal() {
 	s.PaletteOpen.Set(false)
 	s.SettingsOpen.Set(false)
@@ -58,7 +58,7 @@ func (s *Store) OpenPairModal() {
 	cb := s.clientBackend()
 	if cb == nil || !cb.Connected() {
 		if core.Untracked(s.cx, s.PairingStatus.Get) == nil {
-			s.PairingError.Set("Connect to a Weft server with WebSocket enabled to pair mobile devices.")
+			s.PairingError.Set("Connect to a DR Terminal server with WebSocket enabled to pair mobile devices.")
 		}
 		return
 	}
@@ -125,7 +125,7 @@ func (s *Store) RefreshPairingStatus() {
 func (s *Store) OpenPairingSession() {
 	cb := s.clientBackend()
 	if cb == nil || !cb.Connected() {
-		s.PairingError.Set("Connect to a Weft server with WebSocket enabled to generate a QR code.")
+		s.PairingError.Set("Connect to a DR Terminal server with WebSocket enabled to generate a QR code.")
 		return
 	}
 	s.PairingError.Set("")
@@ -270,7 +270,7 @@ func (s *Store) RemovePairedHost(deviceID string) {
 	}
 }
 
-// ConnectRemote dials a remote Weft server with a paired device bearer token, switches
+// ConnectRemote dials a remote DR Terminal server with a paired device bearer token, switches
 // the active backend cleanly, bootstraps live desktop sessions/windows/blocks via MirrorConn,
 // and navigates mobile clients to the Terminal tab.
 func (s *Store) ConnectRemote(endpoint, token, hostName string) error {
@@ -335,7 +335,7 @@ func (s *Store) ConnectRemote(endpoint, token, hostName string) error {
 	return nil
 }
 
-// DisconnectRemote disconnects from the active remote Weft server and switches cleanly
+// DisconnectRemote disconnects from the active remote DR Terminal server and switches cleanly
 // back to the local/demo backend.
 func (s *Store) DisconnectRemote() {
 	s.stopAutoReconnect()
@@ -357,7 +357,7 @@ func (s *Store) DisconnectRemote() {
 	s.bump()
 }
 
-// StartMobilePairURI initiates QR/link pairing against a weft://pair?... URI in the background.
+// StartMobilePairURI initiates QR/link pairing against a dr-terminal://pair?... URI in the background.
 func (s *Store) StartMobilePairURI(rawURI string) {
 	rawURI = strings.TrimSpace(rawURI)
 	if rawURI == "" {
@@ -441,10 +441,10 @@ func (s *Store) CancelMobilePair() {
 	s.MobilePairHost.Set("")
 }
 
-// HandleOpenLink handles incoming weft:// deep links (e.g. from iOS/Android camera QR scans).
+// HandleOpenLink handles incoming dr-terminal:// deep links (e.g. from iOS/Android camera QR scans).
 func (s *Store) HandleOpenLink(rawURL string) {
 	rawURL = strings.TrimSpace(rawURL)
-	if strings.HasPrefix(strings.ToLower(rawURL), "weft://pair") {
+	if strings.HasPrefix(strings.ToLower(rawURL), "dr-terminal://pair") {
 		s.MobileTab.Set("devices")
 		s.StartMobilePairURI(rawURL)
 	}
@@ -532,13 +532,13 @@ func mobileDeviceIdentity() (deviceName, platform string) {
 	platform = runtime.GOOS + "/" + runtime.GOARCH
 	switch runtime.GOOS {
 	case "ios":
-		deviceName = "Weft iOS"
+		deviceName = "DR Terminal iOS"
 	case "android":
-		deviceName = "Weft Android"
+		deviceName = "DR Terminal Android"
 	case "js":
-		deviceName = "Weft Web"
+		deviceName = "DR Terminal Web"
 	default:
-		deviceName = "Weft Mobile"
+		deviceName = "DR Terminal Mobile"
 	}
 	if hn, err := os.Hostname(); err == nil && strings.TrimSpace(hn) != "" {
 		deviceName = strings.TrimSpace(hn)

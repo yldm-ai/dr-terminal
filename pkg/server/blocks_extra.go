@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func builtinBlockCreators() []protocol.BlockCreatorInfo {
@@ -110,7 +110,7 @@ func (b *FSBlock) FillView(view *protocol.BlockView) {
 }
 
 func (b *FSBlock) HandleMethod(_ context.Context, srv *Server, _ string, method string, params map[string]any) (any, error) {
-	m := strings.TrimPrefix(method, "weft.fs.")
+	m := strings.TrimPrefix(method, "dr.fs.")
 	m = strings.TrimPrefix(m, "fs.")
 	switch m {
 	case "list_dir":
@@ -383,7 +383,7 @@ func (b *TunnelBlock) FillView(view *protocol.BlockView) {
 }
 
 func (b *TunnelBlock) HandleMethod(_ context.Context, srv *Server, clientID, method string, params map[string]any) (any, error) {
-	m := strings.TrimPrefix(method, "weft.tunnel.")
+	m := strings.TrimPrefix(method, "dr.tunnel.")
 	m = strings.TrimPrefix(m, "tunnel.")
 	switch m {
 	case "dial":
@@ -492,7 +492,7 @@ func (s *Server) handleTunnelListen(clientID, network, address string) (any, err
 				"remote_addr": accepted.RemoteAddr().String(),
 			})
 			s.publishEvent(protocol.Event{
-				Type:     "weft.tunnel.accept",
+				Type:     "dr.tunnel.accept",
 				ClientID: clientID,
 				Data:     raw,
 			})
@@ -610,7 +610,7 @@ func (b *OnboardingBlock) FillView(view *protocol.BlockView) {
 }
 
 func (b *OnboardingBlock) HandleMethod(_ context.Context, _ *Server, _, method string, params map[string]any) (any, error) {
-	m := strings.TrimPrefix(method, "weft.onboarding.")
+	m := strings.TrimPrefix(method, "dr.onboarding.")
 	m = strings.TrimPrefix(m, "onboarding.")
 	switch m {
 	case "state":
@@ -688,7 +688,7 @@ func (b *BrowserBlock) FillView(view *protocol.BlockView) {
 }
 
 func (b *BrowserBlock) HandleMethod(_ context.Context, _ *Server, _, method string, params map[string]any) (any, error) {
-	m := strings.TrimPrefix(method, "weft.browser.")
+	m := strings.TrimPrefix(method, "dr.browser.")
 	m = strings.TrimPrefix(m, "browser.")
 	switch m {
 	case "navigate", "goto", "open":
@@ -750,8 +750,8 @@ func (b *DocumentBlock) FillView(view *protocol.BlockView) {
 }
 
 func (b *DocumentBlock) HandleMethod(_ context.Context, _ *Server, _, method string, params map[string]any) (any, error) {
-	m := strings.TrimPrefix(method, "weft.markdown.")
-	m = strings.TrimPrefix(m, "weft.file.")
+	m := strings.TrimPrefix(method, "dr.markdown.")
+	m = strings.TrimPrefix(m, "dr.file.")
 	switch m {
 	case "read", "content":
 		b.mu.RLock()
@@ -853,7 +853,7 @@ func (b *DiffBlock) computeDiff(ctx context.Context) string {
 }
 
 func (b *DiffBlock) HandleMethod(ctx context.Context, _ *Server, _, method string, params map[string]any) (any, error) {
-	m := strings.TrimPrefix(method, "weft.diff.")
+	m := strings.TrimPrefix(method, "dr.diff.")
 	m = strings.TrimPrefix(m, "diff.")
 	switch m {
 	case "read", "content", "refresh":

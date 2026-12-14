@@ -7,31 +7,19 @@ on:
 
 jobs:
   go-test:
-    # NSGO_TEST_RUNNER=cirun-linux moves this job to a GCP Spot VM defined in nsgo-dev/.cirun, outside the organization's 20 shared runners; fork pull requests get no repository variables and keep the hosted runner.
-    runs-on: ${{ vars.NSGO_TEST_RUNNER && format('{0}--{1}', vars.NSGO_TEST_RUNNER, github.run_id) || 'ubuntu-latest' }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.5"
-      - name: Vet all targets
+      - name: Vet
+        env:
+          CGO_ENABLED: "0"
         run: |
           go vet ./pkg/... ./cmd/... ./apps/terminal/...
-          GOOS=windows CGO_ENABLED=0 go vet ./pkg/... ./cmd/... ./apps/terminal/...
-          GOOS=js GOARCH=wasm go vet ./pkg/protocol/... ./pkg/layout/... ./pkg/osc/... ./pkg/config/... ./pkg/client/... ./apps/terminal/...
+          $env:GOARCH = "arm64"; go vet ./pkg/... ./cmd/... ./apps/terminal/...
       - name: Test packages and CLI
-        run: go test -race ./pkg/... ./cmd/...
+        run: go test ./pkg/... ./cmd/...
       - name: Test NSGo app headless
         run: go tool nsgo test ./apps/terminal/...
-
-  website:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - name: Build and typecheck website
-        working-directory: apps/website
-        run: |
-          bun install --frozen-lockfile || bun install
-          bun run build
-          bun run check

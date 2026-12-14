@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-func runCLI(t *testing.T, srv *fakeWeftServer, args ...string) (int, string, string) {
+func runCLI(t *testing.T, srv *fakeDrServer, args ...string) (int, string, string) {
 	t.Helper()
 	app, stdout, stderr := newTestApp(t, srv, nil)
 	code := app.Run(context.Background(), args)
@@ -18,9 +18,9 @@ func runCLI(t *testing.T, srv *fakeWeftServer, args ...string) (int, string, str
 }
 
 func TestPairCLIFlow(t *testing.T) {
-	srv := newFakeWeftServer(t)
+	srv := newFakeDrServer(t)
 
-	// 1. weft pair open --ttl 3m prints half-block QR, verification code, endpoint, and URI.
+	// 1. dr pair open --ttl 3m prints half-block QR, verification code, endpoint, and URI.
 	code, out, errOut := runCLI(t, srv, "pair", "open", "--ttl", "3m")
 	if code != ExitOK {
 		t.Fatalf("pair open exit=%d stderr=%q", code, errOut)
@@ -28,7 +28,7 @@ func TestPairCLIFlow(t *testing.T) {
 	if !strings.ContainsAny(out, "▀▄█") {
 		t.Fatalf("expected Unicode half-block QR in output, got:\n%s", out)
 	}
-	for _, want := range []string{"482-913", "ws://192.168.1.42:7502", "weft://pair?"} {
+	for _, want := range []string{"482-913", "ws://192.168.1.42:7502", "dr-terminal://pair?"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("pair open output missing %q:\n%s", want, out)
 		}
@@ -43,7 +43,7 @@ func TestPairCLIFlow(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &sess); err != nil {
 		t.Fatalf("decode pair open json: %v\n%s", err, out)
 	}
-	if sess.Code != "482-913" || !strings.HasPrefix(sess.PairingURI, "weft://pair?") {
+	if sess.Code != "482-913" || !strings.HasPrefix(sess.PairingURI, "dr-terminal://pair?") {
 		t.Fatalf("unexpected pairing session json: %+v", sess)
 	}
 
@@ -59,7 +59,7 @@ func TestPairCLIFlow(t *testing.T) {
 	}
 	srv.mu.Unlock()
 
-	// 2. weft server pair status (alias) shows open state and pending request.
+	// 2. dr server pair status (alias) shows open state and pending request.
 	code, out, errOut = runCLI(t, srv, "server", "pair", "status")
 	if code != ExitOK {
 		t.Fatalf("server pair status exit=%d stderr=%q", code, errOut)
@@ -70,7 +70,7 @@ func TestPairCLIFlow(t *testing.T) {
 		}
 	}
 
-	// 3. weft pair confirm --json approves the pending device.
+	// 3. dr pair confirm --json approves the pending device.
 	code, out, errOut = runCLI(t, srv, "pair", "confirm", "pairreq:abc123", "--json")
 	if code != ExitOK {
 		t.Fatalf("pair confirm exit=%d stderr=%q", code, errOut)
@@ -83,7 +83,7 @@ func TestPairCLIFlow(t *testing.T) {
 		t.Fatalf("unexpected confirmed device: %+v", dev)
 	}
 
-	// 4. weft pair ls shows the paired device.
+	// 4. dr pair ls shows the paired device.
 	code, out, errOut = runCLI(t, srv, "pair", "ls")
 	if code != ExitOK {
 		t.Fatalf("pair ls exit=%d stderr=%q", code, errOut)
@@ -92,7 +92,7 @@ func TestPairCLIFlow(t *testing.T) {
 		t.Fatalf("pair ls missing device:\n%s", out)
 	}
 
-	// 5. weft pair remove DEVICE_ID revokes the device.
+	// 5. dr pair remove DEVICE_ID revokes the device.
 	code, out, errOut = runCLI(t, srv, "pair", "remove", dev.DeviceID)
 	if code != ExitOK {
 		t.Fatalf("pair remove exit=%d stderr=%q", code, errOut)

@@ -7,10 +7,10 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/i18n"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/i18n"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
 )
 
 // renderMobile renders a true full-screen native iOS/Android Settings experience:
@@ -76,16 +76,16 @@ func (v View) renderMobile(cx *core.Scope, themeQuery *core.Signal[string]) core
 									store.SettingsOpen.Set(false)
 								},
 								Style: core.Style{
-									Direction:      core.Row,
-									AlignItems:     core.AlignCenter,
-									Gap:            2,
-									Height:         core.Pt(44),
-									MinWidth:       core.Pt(44),
-									Padding:        core.Symmetric(0, 8),
-									CornerRadius:   10,
-									Cursor:         core.CursorPointer,
-									Transition:     motion.FastTransition,
-									Active:         motion.PressScale(),
+									Direction:    core.Row,
+									AlignItems:   core.AlignCenter,
+									Gap:          2,
+									Height:       core.Pt(44),
+									MinWidth:     core.Pt(44),
+									Padding:      core.Symmetric(0, 8),
+									CornerRadius: 10,
+									Cursor:       core.CursorPointer,
+									Transition:   motion.FastTransition,
+									Active:       motion.PressScale(),
 								},
 								Children: []core.Node{
 									ui.Icon(lucide.ChevronLeft, 22, func() core.Color { return store.Palette().Accent }),
@@ -277,7 +277,9 @@ func (v View) renderMobileMain(cx *core.Scope, subpage *core.Signal[string]) cor
 				mobileStepperRow(store, cx, tr.ScrollbackMB,
 					func() string { return fmt.Sprintf("%d MB", store.Settings.Get().ScrollbackMB) },
 					func() { store.UpdateSettings(func(st *state.Settings) { st.ScrollbackMB = max(1, st.ScrollbackMB-5) }) },
-					func() { store.UpdateSettings(func(st *state.Settings) { st.ScrollbackMB = min(256, st.ScrollbackMB+5) }) },
+					func() {
+						store.UpdateSettings(func(st *state.Settings) { st.ScrollbackMB = min(256, st.ScrollbackMB+5) })
+					},
 					false),
 			}),
 

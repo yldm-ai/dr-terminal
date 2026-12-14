@@ -15,7 +15,7 @@ const (
 	LangZH   Lang = "zh"
 )
 
-// Strings holds all user-facing UI labels for Weft Terminal.
+// Strings holds all user-facing UI labels for DR Terminal.
 type Strings struct {
 	AppName string
 
@@ -140,11 +140,11 @@ type Strings struct {
 	ModeColumn          string
 
 	// Key HUD & Mode
-	ModePrefix    string
-	ChordPrefix   string
-	CancelHint    string
+	ModePrefix     string
+	ChordPrefix    string
+	CancelHint     string
 	ConfigReloaded string
-	CopiedText    string
+	CopiedText     string
 
 	// Menus
 	MenuFile        string
@@ -202,52 +202,52 @@ type Strings struct {
 	DemoShell         string
 
 	// Mainstream flagship terminal features
-	Snippets            string
-	GroupSnippets       string
-	GroupLayouts        string
-	NewSnippet          string
-	SnippetTitle        string
-	SnippetCommand      string
-	SnippetTag          string
-	SnippetAutoRun      string
-	SnippetInsertOnly   string
-	RunNow              string
-	InsertCmd           string
-	SaveSnippet         string
-	SearchSnippets      string
-	NoSnippets          string
-	QuickSelect         string
-	QuickSelectHint     string
-	NoQuickSelect       string
-	OpenURL             string
-	Inspector           string
-	TerminalDimensions  string
-	WorkingDirectory    string
-	RevealInFinder      string
-	CopyScrollback      string
-	ExportTranscript    string
-	TranscriptExported  string
-	BroadcastInput      string
-	BroadcastActive     string
+	Snippets             string
+	GroupSnippets        string
+	GroupLayouts         string
+	NewSnippet           string
+	SnippetTitle         string
+	SnippetCommand       string
+	SnippetTag           string
+	SnippetAutoRun       string
+	SnippetInsertOnly    string
+	RunNow               string
+	InsertCmd            string
+	SaveSnippet          string
+	SearchSnippets       string
+	NoSnippets           string
+	QuickSelect          string
+	QuickSelectHint      string
+	NoQuickSelect        string
+	OpenURL              string
+	Inspector            string
+	TerminalDimensions   string
+	WorkingDirectory     string
+	RevealInFinder       string
+	CopyScrollback       string
+	ExportTranscript     string
+	TranscriptExported   string
+	BroadcastInput       string
+	BroadcastActive      string
 	BroadcastPlaceholder string
-	StopBroadcast       string
-	ReadOnlyLock        string
-	ReadOnlyUnlock      string
-	PaneLockedBadge     string
-	PaneLockedNotice    string
-	SwapNextPane        string
-	SwapPrevPane        string
-	DuplicateTab        string
-	TabColor            string
-	ColorNone           string
-	LayoutPresets       string
-	LayoutTwoCols       string
-	LayoutMainStack     string
-	LayoutGrid2x2       string
-	LayoutThreeCols     string
-	ShowStatusBar       string
-	DropToInsertPath    string
-	ExtractedLinks      string
+	StopBroadcast        string
+	ReadOnlyLock         string
+	ReadOnlyUnlock       string
+	PaneLockedBadge      string
+	PaneLockedNotice     string
+	SwapNextPane         string
+	SwapPrevPane         string
+	DuplicateTab         string
+	TabColor             string
+	ColorNone            string
+	LayoutPresets        string
+	LayoutTwoCols        string
+	LayoutMainStack      string
+	LayoutGrid2x2        string
+	LayoutThreeCols      string
+	ShowStatusBar        string
+	DropToInsertPath     string
+	ExtractedLinks       string
 
 	// Agents, approvals, reconnect & polish
 	CatAgents          string
@@ -310,7 +310,7 @@ type Strings struct {
 }
 
 var en = Strings{
-	AppName: "Weft",
+	AppName: "DR Terminal",
 
 	LocalHost:      "Local",
 	Connected:      "Connected",
@@ -451,7 +451,7 @@ var en = Strings{
 	MenuCopy:        "Copy",
 	MenuPaste:       "Paste",
 	MenuSelectAll:   "Select All",
-	MenuQuit:        "Quit Weft",
+	MenuQuit:        "Quit DR Terminal",
 
 	PairDevice:        "Pair Device",
 	PairMobileDevice:  "Pair Mobile Device",
@@ -479,7 +479,7 @@ var en = Strings{
 	PairingApproved:   "Device paired",
 	PairingRejected:   "Pairing declined",
 	LANServerAddress:  "LAN Server",
-	ScanHint:          "Point your phone camera at this QR code or open Weft to scan.",
+	ScanHint:          "Point your phone camera at this QR code or open DR Terminal to scan.",
 	PairingExpired:    "QR code expired",
 	RegenerateQR:      "Refresh QR",
 	DemoShell:         "Demo Shell",
@@ -590,7 +590,7 @@ var en = Strings{
 }
 
 var zh = Strings{
-	AppName: "Weft",
+	AppName: "水杉终端",
 
 	LocalHost:      "本机",
 	Connected:      "已连接",
@@ -731,7 +731,7 @@ var zh = Strings{
 	MenuCopy:        "复制",
 	MenuPaste:       "粘贴",
 	MenuSelectAll:   "全选",
-	MenuQuit:        "退出 Weft",
+	MenuQuit:        "退出水杉终端",
 
 	PairDevice:        "配对设备",
 	PairMobileDevice:  "配对移动设备",
@@ -759,7 +759,7 @@ var zh = Strings{
 	PairingApproved:   "配对成功",
 	PairingRejected:   "已拒绝配对",
 	LANServerAddress:  "局域网地址",
-	ScanHint:          "使用手机相机或 Weft 移动端扫描此二维码。",
+	ScanHint:          "使用手机相机或水杉终端移动端扫描此二维码。",
 	PairingExpired:    "二维码已过期",
 	RegenerateQR:      "刷新二维码",
 	DemoShell:         "演示终端",

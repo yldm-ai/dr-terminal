@@ -13,10 +13,10 @@ import (
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/weft-app/pkg/config"
-	"github.com/nsgo-dev/weft-app/pkg/layout"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/sysinfo"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
+	"github.com/yldm-ai/dr-terminal/pkg/layout"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/sysinfo"
 )
 
 func (s *Store) createSpecialBlockWithID(blockID, flavor, label, urlStr, filePath, diffSource, pwd string) *BlockState {
@@ -62,7 +62,7 @@ func (s *Store) createSpecialBlockWithID(blockID, flavor, label, urlStr, filePat
 }
 
 // OpenSpecialPane opens a built-in non-terminal split pane (browser, diff, markdown, or file)
-// beside the currently focused pane. When connected to a Weft server, the block is created
+// beside the currently focused pane. When connected to a DR Terminal server, the block is created
 // authoritatively on the server via split.new so remote sync preserves it and remote RPCs work.
 func (s *Store) OpenSpecialPane(flavor, label, urlOrPath, diffSource string) *BlockState {
 	sess := s.ActiveSession()
@@ -155,7 +155,7 @@ func (s *Store) OpenSpecialPane(flavor, label, urlOrPath, diffSource string) *Bl
 	return blk
 }
 
-// HasRemoteServer reports whether the Store is currently connected to a Weft server daemon/host.
+// HasRemoteServer reports whether the Store is currently connected to a DR Terminal server daemon/host.
 func (s *Store) HasRemoteServer() bool {
 	s.mu.Lock()
 	_, ok := s.backend.(RemoteSyncer)
@@ -163,7 +163,7 @@ func (s *Store) HasRemoteServer() bool {
 	return ok
 }
 
-// CallServerRPC invokes an RPC method on the connected Weft server for the active session.
+// CallServerRPC invokes an RPC method on the connected DR Terminal server for the active session.
 func (s *Store) CallServerRPC(ctx context.Context, method string, params map[string]any) (any, error) {
 	s.mu.Lock()
 	rs, ok := s.backend.(RemoteSyncer)
@@ -260,7 +260,7 @@ func (s *Store) QueuePrompt(blockID, text string, submitNow bool) error {
 		sessID := s.ActiveSessionID.Get()
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-			res, err := rs.SyncRawCall(ctx, "weft.terminal.queue_prompt", sessID, map[string]any{
+			res, err := rs.SyncRawCall(ctx, "dr.terminal.queue_prompt", sessID, map[string]any{
 				"block_id": blockID,
 				"text":     text,
 				"now":      submitNow,
@@ -343,7 +343,7 @@ func (s *Store) MoveSession(fromIdx, toIdx int) {
 }
 
 // RefreshContextAsync refreshes Git branch/dirty status for the active pane and
-// listening ports owned by terminal blocks on the connected Weft host.
+// listening ports owned by terminal blocks on the connected DR Terminal host.
 func (s *Store) RefreshContextAsync() {
 	if s.opts.DemoMode {
 		return
@@ -385,7 +385,7 @@ func (s *Store) RefreshContextAsync() {
 		return
 	}
 
-	// Standalone local backend: scope port discovery strictly to live local Weft PTY trees.
+	// Standalone local backend: scope port discovery strictly to live local DR Terminal PTY trees.
 	s.post(func() {
 		if s.closed.Load() {
 			return
@@ -596,7 +596,7 @@ func (s *Store) refreshBlockPromptQueueAsync(sessionID, blockID string) {
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		res, err := rs.SyncRawCall(ctx, "weft.terminal.queue_list", sessionID, map[string]any{"block_id": blockID})
+		res, err := rs.SyncRawCall(ctx, "dr.terminal.queue_list", sessionID, map[string]any{"block_id": blockID})
 		cancel()
 		if err != nil || res == nil {
 			return
@@ -677,7 +677,7 @@ func (s *Store) ClearQueuedPrompts(blockID string) {
 	if rs, ok := s.backend.(RemoteSyncer); ok {
 		sessID := s.ActiveSessionID.Get()
 		go func() {
-			_, _ = rs.SyncRawCall(context.Background(), "weft.terminal.queue_clear", sessID, map[string]any{"block_id": blockID})
+			_, _ = rs.SyncRawCall(context.Background(), "dr.terminal.queue_clear", sessID, map[string]any{"block_id": blockID})
 		}()
 	}
 	if blk := s.Blocks[blockID]; blk != nil && len(blk.QueuedPrompts) > 0 {
@@ -704,7 +704,7 @@ func (s *Store) ClearAgentInbox() {
 }
 
 // HandleTerminalLink intercepts activated terminal links: localhost URLs open directly
-// in Weft's built-in Browser split pane; local files open in built-in Markdown/File panes;
+// in DR Terminal's built-in Browser split pane; local files open in built-in Markdown/File panes;
 // external URLs fall through to the OS browser.
 func (s *Store) HandleTerminalLink(link terminal.Link) bool {
 	if link.Path != "" {

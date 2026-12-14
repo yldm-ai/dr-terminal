@@ -7,7 +7,7 @@ import (
 	"io"
 	"sync"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // Compile-time checks verifying MirrorConn plugs 1:1 into NSGo's
@@ -30,7 +30,7 @@ func (e *StreamError) Error() string {
 	return fmt.Sprintf("client: stream error: %s", e.Message)
 }
 
-// MirrorConn adapts a framed binary Weft terminal mirror stream into an
+// MirrorConn adapts a framed binary DR Terminal mirror stream into an
 // io.ReadWriteCloser + Resize/ResizePixels connection suitable for NSGo's
 // base/terminal.Options{Conn: mc, ResizeByConn: true}.
 type MirrorConn struct {
@@ -204,7 +204,7 @@ func (m *MirrorConn) writeFrame(typ byte, payload []byte) error {
 }
 
 // ByteStream wraps a framed binary stream speaking protocol.ProtocolDataBytesV1
-// for file transfers (weft cp) and port-forwarding tunnels (weft forward).
+// for file transfers (dr cp) and port-forwarding tunnels (dr forward).
 type ByteStream struct {
 	conn DataConn
 

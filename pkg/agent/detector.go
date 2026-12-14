@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // MarkKind mirrors OSC 133 semantic prompt/command boundaries without importing
@@ -75,7 +75,7 @@ func (d *Detector) Status() protocol.ProgramStatus {
 	return d.status
 }
 
-// FeedExplicitStatus ingests an authoritative OSC 7501 or `weft status` hook report.
+// FeedExplicitStatus ingests an authoritative OSC 7501 or `dr status` hook report.
 func (d *Detector) FeedExplicitStatus(st protocol.ProgramStatus) {
 	d.mu.Lock()
 	now := d.now()

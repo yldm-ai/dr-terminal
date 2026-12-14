@@ -10,14 +10,14 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/nsgo-dev/weft-app/pkg/agent"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/config"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/shellint"
+	"github.com/yldm-ai/dr-terminal/pkg/agent"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/shellint"
 )
 
-// cmdExec runs a command synchronously inside an existing shell pane via weft.terminal.exec,
+// cmdExec runs a command synchronously inside an existing shell pane via dr.terminal.exec,
 // printing captured output and returning the command's exact exit code.
 func (s *runState) cmdExec(ctx context.Context, args []string) error {
 	var timeoutSec int
@@ -28,7 +28,7 @@ func (s *runState) cmdExec(ctx context.Context, args []string) error {
 		return err
 	}
 	if s.global.Help {
-		fmt.Fprintln(s.stdout, "Usage: weft exec [-b BLOCK] [--timeout-sec N] [--json] -- <command...>")
+		fmt.Fprintln(s.stdout, "Usage: dr exec [-b BLOCK] [--timeout-sec N] [--json] -- <command...>")
 		return nil
 	}
 	var parts []string
@@ -38,7 +38,7 @@ func (s *runState) cmdExec(ctx context.Context, args []string) error {
 		parts = parsed.positionals
 	}
 	if len(parts) == 0 {
-		return errUsage("exec requires a command (e.g. 'weft exec -- go test ./...')")
+		return errUsage("exec requires a command (e.g. 'dr exec -- go test ./...')")
 	}
 	command := strings.Join(parts, " ")
 
@@ -59,7 +59,7 @@ func (s *runState) cmdExec(ctx context.Context, args []string) error {
 	if timeoutSec > 0 {
 		params["timeout_sec"] = timeoutSec
 	}
-	raw, err := c.RawCall(ctx, "weft.terminal.exec", target.SessionID, params)
+	raw, err := c.RawCall(ctx, "dr.terminal.exec", target.SessionID, params)
 	if err != nil {
 		return err
 	}
@@ -81,7 +81,7 @@ func (s *runState) cmdExec(ctx context.Context, args []string) error {
 	return nil
 }
 
-// cmdPane provides concise aliases (`weft pane run|exec`) matching Otty/cmux ergonomics.
+// cmdPane provides concise aliases (`dr pane run|exec`) matching Otty/cmux ergonomics.
 func (s *runState) cmdPane(ctx context.Context, args []string) error {
 	sub, rest, err := s.extractLeadingCommand(args)
 	if err != nil {
@@ -114,7 +114,7 @@ func (s *runState) cmdRecipe(ctx context.Context, args []string) error {
 		return err
 	}
 	if sub == "" || s.global.Help {
-		fmt.Fprintln(s.stdout, "Usage: weft recipe <list|save|open|delete> [args...]")
+		fmt.Fprintln(s.stdout, "Usage: dr recipe <list|save|open|delete> [args...]")
 		return nil
 	}
 	switch sub {
@@ -245,7 +245,7 @@ func (s *runState) cmdImport(args []string) error {
 		return err
 	}
 	if s.global.Help {
-		fmt.Fprintln(s.stdout, "Usage: weft import <ghostty|kitty|alacritty> [--path FILE] [--apply] [--json]")
+		fmt.Fprintln(s.stdout, "Usage: dr import <ghostty|kitty|alacritty> [--path FILE] [--apply] [--json]")
 		return nil
 	}
 	format := "ghostty"
@@ -291,13 +291,13 @@ func (s *runState) cmdImport(args []string) error {
 	return nil
 }
 
-// cmdConfigDoctor audits Weft config syntax, keybinding conflicts, server health, shell integration, and agent hooks.
+// cmdConfigDoctor audits DR Terminal config syntax, keybinding conflicts, server health, shell integration, and agent hooks.
 func (s *runState) cmdConfigDoctor(ctx context.Context, args []string) error {
 	if _, err := s.parseCommandFlags(args, nil); err != nil {
 		return err
 	}
 	if s.global.Help {
-		fmt.Fprintln(s.stdout, "Usage: weft config doctor [--json]")
+		fmt.Fprintln(s.stdout, "Usage: dr config doctor [--json]")
 		return nil
 	}
 	cfgPath := config.DefaultConfigPath()
@@ -357,7 +357,7 @@ func (s *runState) cmdConfigDoctor(ctx context.Context, args []string) error {
 	return nil
 }
 
-// cmdServerInstall installs/starts the Weft server on a remote host via SSH and registers it in hosts.
+// cmdServerInstall installs/starts the DR Terminal server on a remote host via SSH and registers it in hosts.
 func (s *runState) cmdServerInstall(ctx context.Context, args []string) error {
 	var (
 		label  string
@@ -373,11 +373,11 @@ func (s *runState) cmdServerInstall(ctx context.Context, args []string) error {
 		return err
 	}
 	if s.global.Help {
-		fmt.Fprintln(s.stdout, "Usage: weft server install <ssh://user@host> [--label NAME] [--binary PATH] [--dry-run]")
+		fmt.Fprintln(s.stdout, "Usage: dr server install <ssh://user@host> [--label NAME] [--binary PATH] [--dry-run]")
 		return nil
 	}
 	if len(parsed.positionals) < 1 {
-		return errUsage("server install requires an SSH target (e.g. 'weft server install ssh://user@host')")
+		return errUsage("server install requires an SSH target (e.g. 'dr server install ssh://user@host')")
 	}
 	rawTarget := strings.TrimSpace(parsed.positionals[0])
 	sshHost := strings.TrimPrefix(rawTarget, "ssh://")
@@ -391,13 +391,13 @@ func (s *runState) cmdServerInstall(ctx context.Context, args []string) error {
 		plan := map[string]any{
 			"target":  "ssh://" + sshHost,
 			"label":   label,
-			"steps":   []string{"ssh probe uname -sm", "upload weft binary to ~/.local/bin/weft", "run weft server start --daemon", "register host"},
+			"steps":   []string{"ssh probe uname -sm", "upload dr binary to ~/.local/bin/dr", "run dr server start --daemon", "register host"},
 			"dry_run": true,
 		}
 		if s.global.JSON {
 			return s.writeJSON(plan)
 		}
-		fmt.Fprintf(s.stdout, "Dry run: would install Weft server on ssh://%s (label %q)\n", sshHost, label)
+		fmt.Fprintf(s.stdout, "Dry run: would install DR Terminal server on ssh://%s (label %q)\n", sshHost, label)
 		return nil
 	}
 
@@ -416,15 +416,15 @@ func (s *runState) cmdServerInstall(ctx context.Context, args []string) error {
 	if binary != "" {
 		mkCmd := exec.CommandContext(ctx, "ssh", sshHost, "mkdir -p ~/.local/bin")
 		_ = mkCmd.Run()
-		scpCmd := exec.CommandContext(ctx, "scp", "-q", binary, sshHost+":~/.local/bin/weft")
+		scpCmd := exec.CommandContext(ctx, "scp", "-q", binary, sshHost+":~/.local/bin/dr")
 		if scpOut, scpErr := scpCmd.CombinedOutput(); scpErr != nil {
-			return fmt.Errorf("upload weft binary to %s failed: %w (%s)", sshHost, scpErr, strings.TrimSpace(string(scpOut)))
+			return fmt.Errorf("upload dr binary to %s failed: %w (%s)", sshHost, scpErr, strings.TrimSpace(string(scpOut)))
 		}
 	}
 
-	startCmd := exec.CommandContext(ctx, "ssh", sshHost, "chmod +x ~/.local/bin/weft && ~/.local/bin/weft server start --daemon")
+	startCmd := exec.CommandContext(ctx, "ssh", sshHost, "chmod +x ~/.local/bin/dr && ~/.local/bin/dr server start --daemon")
 	if startOut, startErr := startCmd.CombinedOutput(); startErr != nil {
-		return fmt.Errorf("start remote weft server on %s failed: %w (%s)", sshHost, startErr, strings.TrimSpace(string(startOut)))
+		return fmt.Errorf("start remote dr server on %s failed: %w (%s)", sshHost, startErr, strings.TrimSpace(string(startOut)))
 	}
 
 	// Register host on local server if reachable.
@@ -447,11 +447,11 @@ func (s *runState) cmdServerInstall(ctx context.Context, args []string) error {
 	if s.global.JSON {
 		return s.writeJSON(res)
 	}
-	fmt.Fprintf(s.stdout, "Installed and started Weft server on ssh://%s (%s)\n", sshHost, remotePlatform)
+	fmt.Fprintf(s.stdout, "Installed and started DR Terminal server on ssh://%s (%s)\n", sshHost, remotePlatform)
 	return nil
 }
 
-// cmdBrowser opens a built-in WebView browser pane (`weft browser open <url> [--split right|down]`).
+// cmdBrowser opens a built-in WebView browser pane (`dr browser open <url> [--split right|down]`).
 func (s *runState) cmdBrowser(ctx context.Context, args []string) error {
 	var splitDir string
 	parsed, err := s.parseCommandFlags(args, []flagDef{
@@ -481,7 +481,7 @@ func (s *runState) cmdBrowser(ctx context.Context, args []string) error {
 	return s.spawnSpecialPane(ctx, "browser", "Browser", splitDir, "", map[string]any{"url": url})
 }
 
-// cmdDiff opens a built-in Git Diff viewer split pane (`weft diff [DIR] [--staged|--branch]`).
+// cmdDiff opens a built-in Git Diff viewer split pane (`dr diff [DIR] [--staged|--branch]`).
 func (s *runState) cmdDiff(ctx context.Context, args []string) error {
 	var (
 		staged   bool
@@ -521,7 +521,7 @@ func (s *runState) cmdDiff(ctx context.Context, args []string) error {
 	return s.spawnSpecialPane(ctx, "diff", "Diff ("+src+")", splitDir, dir, map[string]any{"source": src})
 }
 
-// cmdView opens a built-in read-only file or Markdown viewer split pane (`weft view <file>`, `weft markdown <file>`).
+// cmdView opens a built-in read-only file or Markdown viewer split pane (`dr view <file>`, `dr markdown <file>`).
 func (s *runState) cmdView(ctx context.Context, flavor string, args []string) error {
 	var splitDir string
 	parsed, err := s.parseCommandFlags(args, []flagDef{
@@ -601,7 +601,7 @@ func (s *runState) cmdAgentMessage(ctx context.Context, args []string) error {
 		return err
 	}
 	if s.global.Help {
-		fmt.Fprintln(s.stdout, "Usage: weft agent message [-b TARGET] [--from NAME] [--reply-to ID] [--submit] [TARGET] <message...>")
+		fmt.Fprintln(s.stdout, "Usage: dr agent message [-b TARGET] [--from NAME] [--reply-to ID] [--submit] [TARGET] <message...>")
 		return nil
 	}
 	var target, text string
@@ -653,7 +653,7 @@ func (s *runState) cmdAgentInbox(ctx context.Context, args []string) error {
 		return err
 	}
 	if s.global.Help {
-		fmt.Fprintln(s.stdout, "Usage: weft agent inbox [-b BLOCK] [--unread] [--mark-read] [--json]")
+		fmt.Fprintln(s.stdout, "Usage: dr agent inbox [-b BLOCK] [--unread] [--mark-read] [--json]")
 		return nil
 	}
 	if blockID == "" {
@@ -691,7 +691,7 @@ func (s *runState) cmdAgentInbox(ctx context.Context, args []string) error {
 	return tw.Flush()
 }
 
-// cmdPorts lists TCP listening ports owned by Weft terminal blocks on the connected host,
+// cmdPorts lists TCP listening ports owned by DR Terminal blocks on the connected host,
 // or scoped to a single block when -b / positional target is provided.
 func (s *runState) cmdPorts(ctx context.Context, args []string) error {
 	parsed, err := s.parseCommandFlags(args, nil)
@@ -742,7 +742,7 @@ func (s *runState) cmdPorts(ctx context.Context, args []string) error {
 		return s.writeJSON(ports)
 	}
 	if len(ports) == 0 {
-		fmt.Fprintln(s.stdout, "No listening ports owned by Weft terminal panes.")
+		fmt.Fprintln(s.stdout, "No listening ports owned by DR Terminal panes.")
 		return nil
 	}
 	tw := tabwriter.NewWriter(s.stdout, 0, 2, 2, ' ', 0)
@@ -835,7 +835,7 @@ func (s *runState) cmdQueue(ctx context.Context, args []string) error {
 	}
 	switch sub {
 	case "ls", "list":
-		raw, err := c.RawCall(ctx, "weft.terminal.queue_list", resolved.SessionID, map[string]any{"block_id": resolved.Block.BlockID})
+		raw, err := c.RawCall(ctx, "dr.terminal.queue_list", resolved.SessionID, map[string]any{"block_id": resolved.Block.BlockID})
 		if err != nil {
 			return err
 		}
@@ -857,7 +857,7 @@ func (s *runState) cmdQueue(ctx context.Context, args []string) error {
 		}
 		return tw.Flush()
 	case "clear":
-		raw, err := c.RawCall(ctx, "weft.terminal.queue_clear", resolved.SessionID, map[string]any{"block_id": resolved.Block.BlockID})
+		raw, err := c.RawCall(ctx, "dr.terminal.queue_clear", resolved.SessionID, map[string]any{"block_id": resolved.Block.BlockID})
 		if err != nil {
 			return err
 		}
@@ -874,7 +874,7 @@ func (s *runState) cmdQueue(ctx context.Context, args []string) error {
 		if source == "" {
 			source = "cli"
 		}
-		raw, err := c.RawCall(ctx, "weft.terminal.queue_prompt", resolved.SessionID, map[string]any{
+		raw, err := c.RawCall(ctx, "dr.terminal.queue_prompt", resolved.SessionID, map[string]any{
 			"block_id": resolved.Block.BlockID,
 			"text":     text,
 			"source":   source,

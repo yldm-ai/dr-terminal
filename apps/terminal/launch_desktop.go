@@ -10,18 +10,18 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/server"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/server"
 )
 
 func launchOptions() state.Options {
-	socketFlag := flag.String("socket", "", "Weft Unix socket path")
-	serverFlag := flag.String("server", "", "Weft server address (unix://, tcp://, ws://, ssh://)")
-	tokenFlag := flag.String("token", "", "Bearer token for remote Weft server")
-	wsFlag := flag.String("ws", "", "Optional WebSocket listen address for embedded Weft server (e.g. 127.0.0.1:7502)")
+	socketFlag := flag.String("socket", "", "DR Terminal Unix socket path")
+	serverFlag := flag.String("server", "", "DR Terminal server address (unix://, tcp://, ws://, ssh://)")
+	tokenFlag := flag.String("token", "", "Bearer token for remote DR Terminal server")
+	wsFlag := flag.String("ws", "", "Optional WebSocket listen address for embedded DR Terminal server (e.g. 127.0.0.1:7502)")
 	demoFlag := flag.Bool("demo", false, "Run with interactive in-process demo shell")
-	standaloneFlag := flag.Bool("standalone", false, "Run with direct local PTYs without connecting to a Weft server")
+	standaloneFlag := flag.Bool("standalone", false, "Run with direct local PTYs without connecting to a DR Terminal server")
 	flag.Parse()
 
 	addr := *serverFlag
@@ -29,22 +29,22 @@ func launchOptions() state.Options {
 		addr = *socketFlag
 	}
 	if addr == "" {
-		addr = os.Getenv("WEFT_SERVER")
+		addr = os.Getenv("DR_SERVER")
 	}
 	if addr == "" {
-		addr = os.Getenv("WEFT_SOCKET")
+		addr = os.Getenv("DR_SOCKET")
 	}
 	token := *tokenFlag
 	if token == "" {
-		token = os.Getenv("WEFT_TOKEN")
+		token = os.Getenv("DR_TOKEN")
 	}
 	wsAddr := *wsFlag
 	if wsAddr == "" {
-		wsAddr = os.Getenv("WEFT_WS")
+		wsAddr = os.Getenv("DR_WS")
 	}
 
-	// Default desktop behavior: connect to existing local Weft server or start a persistent one
-	// on the local weft socket so GUI and `weft` CLI share live sessions.
+	// Default desktop behavior: connect to existing local DR Terminal server or start a persistent one
+	// on the local dr socket so GUI and `dr` CLI share live sessions.
 	var ensureLocal func() bool
 	if addr == "" && !*demoFlag && !*standaloneFlag {
 		sockPath := client.DefaultSocketPath()
@@ -84,20 +84,17 @@ func bundledGhosttyVT() string {
 	return ""
 }
 
-func findStandaloneWeftCLI() string {
-	if p, err := exec.LookPath("weft"); err == nil && p != "" {
-		return p
-	}
-	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		for _, cand := range []string{
-			filepath.Join(home, ".local", "bin", "weft"),
-			"/opt/homebrew/bin/weft",
-			"/usr/local/bin/weft",
-		} {
-			if fi, err := os.Stat(cand); err == nil && !fi.IsDir() && fi.Mode()&0o111 != 0 {
-				return cand
-			}
+// findStandaloneDrCLI finds the dr CLI: the one installed beside the app
+// first, so the app starts the server of its own version, then any on PATH.
+func findStandaloneDrCLI() string {
+	if exe, err := os.Executable(); err == nil && exe != "" {
+		cand := filepath.Join(filepath.Dir(exe), "dr.exe")
+		if fi, err := os.Stat(cand); err == nil && fi.Mode().IsRegular() {
+			return cand
 		}
+	}
+	if p, err := exec.LookPath("dr"); err == nil && p != "" {
+		return p
 	}
 	return ""
 }
@@ -110,9 +107,9 @@ func ensureLocalServer(sockPath, wsAddr, token string) bool {
 		return true
 	}
 
-	// Prefer spawning an independent detached `weft` CLI daemon when installed so closing
-	// or upgrading Weft.app never kills persistent sessions or sibling windows.
-	if cliBin := findStandaloneWeftCLI(); cliBin != "" {
+	// Prefer spawning an independent detached `dr` CLI daemon when installed so closing
+	// or upgrading DR Terminal.app never kills persistent sessions or sibling windows.
+	if cliBin := findStandaloneDrCLI(); cliBin != "" {
 		ws := wsAddr
 		if ws == "" {
 			ws = "0.0.0.0:7502"

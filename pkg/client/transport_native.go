@@ -18,20 +18,20 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// DefaultSocketPath returns the default local Unix domain socket path for Weft.
-// It honors WEFT_SOCKET when set, otherwise uses <UserCacheDir>/weft/server.sock.
+// DefaultSocketPath returns the default local Unix domain socket path for DR Terminal.
+// It honors DR_SOCKET when set, otherwise uses <UserCacheDir>/dr-terminal/server.sock.
 func DefaultSocketPath() string {
-	if sock := strings.TrimSpace(os.Getenv("WEFT_SOCKET")); sock != "" {
+	if sock := strings.TrimSpace(os.Getenv("DR_SOCKET")); sock != "" {
 		return sock
 	}
 	dir, err := os.UserCacheDir()
 	if err != nil || dir == "" {
 		dir = os.TempDir()
 	}
-	return filepath.Join(dir, "weft", "server.sock")
+	return filepath.Join(dir, "dr-terminal", "server.sock")
 }
 
 func dialTransport(ctx context.Context, addr string, opts DialOptions) (ControlTransport, func(context.Context, string, string) (DataConn, error), string, error) {
@@ -157,7 +157,7 @@ func dialWebSocket(ctx context.Context, rawURL, token string) (*websocket.Conn, 
 	return conn, nil
 }
 
-// sshStdioConn bridges a Weft stream over `ssh -T [user@]host weft server stdio`
+// sshStdioConn bridges a DR Terminal stream over `ssh -T [user@]host dr server stdio`
 // and guarantees clean process termination and reaping on Close.
 type sshStdioConn struct {
 	cmd       *exec.Cmd
@@ -181,7 +181,7 @@ func dialSSHStdio(ctx context.Context, parsed ParsedAddr) (io.ReadWriteCloser, e
 	if parsed.User != "" {
 		target = parsed.User + "@" + parsed.Host
 	}
-	args = append(args, target, "weft", "server", "stdio")
+	args = append(args, target, "dr", "server", "stdio")
 
 	cmd := exec.Command("ssh", args...)
 	stdin, err := cmd.StdinPipe()

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
 )
 
 // HandleCopyModeKey applies a Vim-style copy mode motion or action to cm.

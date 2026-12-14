@@ -3,7 +3,7 @@ package layout
 import (
 	"slices"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // DefaultFloatingBounds is used when FloatBlock or NewFloatingLayer receives zero bounds.

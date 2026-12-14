@@ -10,7 +10,7 @@ import (
 )
 
 // ImportedConfig holds normalized terminal settings extracted from another terminal's config
-// (Ghostty, Kitty, or Alacritty) ready to apply to Weft's init.lua or settings.json.
+// (Ghostty, Kitty, or Alacritty) ready to apply to DR Terminal's init.lua or settings.json.
 type ImportedConfig struct {
 	Source   string         `json:"source"`
 	Path     string         `json:"path"`
@@ -59,7 +59,7 @@ func DefaultExternalConfigPath(format string) string {
 	}
 }
 
-// ImportExternalConfig parses a Ghostty, Kitty, or Alacritty config file into Weft settings.
+// ImportExternalConfig parses a Ghostty, Kitty, or Alacritty config file into DR Terminal settings.
 func ImportExternalConfig(format, path string) (*ImportedConfig, error) {
 	format = strings.ToLower(strings.TrimSpace(format))
 	if format == "" {
@@ -90,7 +90,7 @@ func ImportExternalConfig(format, path string) (*ImportedConfig, error) {
 	return res, nil
 }
 
-// RenderLuaSnippet formats imported settings as valid Weft init.lua lines.
+// RenderLuaSnippet formats imported settings as valid DR Terminal init.lua lines.
 func (c *ImportedConfig) RenderLuaSnippet() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "-- Imported from %s (%s)\n", c.Source, c.Path)
@@ -110,13 +110,13 @@ func (c *ImportedConfig) RenderLuaSnippet() string {
 		v := c.Settings[k]
 		switch tv := v.(type) {
 		case string:
-			fmt.Fprintf(&b, "weft.setting(%q, %q)\n", k, tv)
+			fmt.Fprintf(&b, "dr.setting(%q, %q)\n", k, tv)
 		case bool:
-			fmt.Fprintf(&b, "weft.setting(%q, %t)\n", k, tv)
+			fmt.Fprintf(&b, "dr.setting(%q, %t)\n", k, tv)
 		case int:
-			fmt.Fprintf(&b, "weft.setting(%q, %d)\n", k, tv)
+			fmt.Fprintf(&b, "dr.setting(%q, %d)\n", k, tv)
 		case float64:
-			fmt.Fprintf(&b, "weft.setting(%q, %g)\n", k, tv)
+			fmt.Fprintf(&b, "dr.setting(%q, %g)\n", k, tv)
 		}
 	}
 	return b.String()

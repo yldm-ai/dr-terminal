@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nsgo-dev/weft-app/pkg/agent"
+	"github.com/yldm-ai/dr-terminal/pkg/agent"
 )
 
 func TestCLIAgentListAndHooksInstall(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	app := &App{Stdout: &stdout, Stderr: &stderr}
 
-	// weft agent list --json
+	// dr agent list --json
 	if code := app.Run(context.Background(), []string{"agent", "list", "--json"}); code != ExitOK {
 		t.Fatalf("agent list exit=%d stderr=%s", code, stderr.String())
 	}
@@ -28,17 +28,17 @@ func TestCLIAgentListAndHooksInstall(t *testing.T) {
 		t.Fatalf("expected at least 5 supported agents, got %d", len(listed))
 	}
 
-	// weft agent hooks print claude
+	// dr agent hooks print claude
 	stdout.Reset()
 	stderr.Reset()
 	if code := app.Run(context.Background(), []string{"agent", "hooks", "print", "claude"}); code != ExitOK {
 		t.Fatalf("agent hooks print exit=%d stderr=%s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "weft status blocked --agent claude") {
+	if !strings.Contains(stdout.String(), "dr status blocked --agent claude") {
 		t.Fatalf("unexpected claude hook snippet:\n%s", stdout.String())
 	}
 
-	// weft agent hooks install claude --path <tmp>
+	// dr agent hooks install claude --path <tmp>
 	tmpCfg := filepath.Join(t.TempDir(), "settings.json")
 	stdout.Reset()
 	stderr.Reset()
@@ -49,7 +49,7 @@ func TestCLIAgentListAndHooksInstall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read installed hook file: %v", err)
 	}
-	if !strings.Contains(string(raw), "UserPromptSubmit") || !strings.Contains(string(raw), "weft status done --agent claude") {
+	if !strings.Contains(string(raw), "UserPromptSubmit") || !strings.Contains(string(raw), "dr status done --agent claude") {
 		t.Fatalf("unexpected installed config:\n%s", string(raw))
 	}
 }
@@ -97,7 +97,7 @@ func TestCLIAgentHooksStatusUninstallAndConfigInitGet(t *testing.T) {
 		t.Fatalf("hooks uninstall exit=%d stderr=%s", code, stderr.String())
 	}
 
-	// weft config init + weft config get
+	// dr config init + dr config get
 	luaCfg := filepath.Join(tmpDir, "init.lua")
 	stdout.Reset()
 	stderr.Reset()

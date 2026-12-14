@@ -41,7 +41,7 @@ type RecipeNode struct {
 
 var safeRecipeNameRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`)
 
-// DefaultRecipesDir returns ~/.config/weft/recipes (respecting XDG_CONFIG_HOME).
+// DefaultRecipesDir returns ~/.config/dr-terminal/recipes (respecting XDG_CONFIG_HOME).
 func DefaultRecipesDir() string {
 	return filepath.Join(filepath.Dir(DefaultConfigPath()), "recipes")
 }

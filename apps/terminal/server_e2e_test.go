@@ -14,17 +14,16 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/app"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/server"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/app"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/server"
 )
 
 func TestGUIConnectedToLivePersistentServerE2E(t *testing.T) {
 	// Use /bin/sh so user ~/.zshrc / Powerlevel10k startup latency cannot flake PTY E2E assertions.
-	t.Setenv("SHELL", "/bin/sh")
-	dir, err := os.MkdirTemp("", "wefte2e-")
+	dir, err := os.MkdirTemp("", "dre2e-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -67,7 +66,7 @@ func TestGUIConnectedToLivePersistentServerE2E(t *testing.T) {
 	if store == nil {
 		t.Fatal("store was not initialized")
 	}
-	a.Find("id:weft-root")
+	a.Find("id:dr-root")
 	a.Find("id:terminal-active")
 
 	// Connect an independent CLI client to the exact same persistent server
@@ -153,19 +152,19 @@ func TestGUIConnectedToLivePersistentServerE2E(t *testing.T) {
 
 	// 1. Click New Tab (+) -> must create real server window + live PTY (never "No open panes")
 	a.Press("id:toolbar-new-tab")
-	assertLiveBlockEcho("new-tab", "WEFT_TAB2_LIVE_OK")
+	assertLiveBlockEcho("new-tab", "DR_TAB2_LIVE_OK")
 
 	// 2. Split Right -> must create real server block + live PTY
 	scopeRun(a, store, func() {
 		store.Dispatch("pane.split", map[string]any{"direction": "right"})
 	})
-	assertLiveBlockEcho("split-right", "WEFT_SPLIT_LIVE_OK")
+	assertLiveBlockEcho("split-right", "DR_SPLIT_LIVE_OK")
 
 	// 3. New Floating Pane -> must create real server floating layer + live PTY
 	scopeRun(a, store, func() {
 		store.Dispatch("pane.new_floating", nil)
 	})
-	assertLiveBlockEcho("floating-pane", "WEFT_FLOAT_LIVE_OK")
+	assertLiveBlockEcho("floating-pane", "DR_FLOAT_LIVE_OK")
 
 	// 4. Layout preset 2x2-grid -> all 4 tiled panes must have live server PTYs
 	scopeRun(a, store, func() {
@@ -184,7 +183,7 @@ func TestGUIConnectedToLivePersistentServerE2E(t *testing.T) {
 
 	// 5. New Session -> must create real server session + live PTY
 	a.Press("id:sidebar-new-session")
-	assertLiveBlockEcho("new-session", "WEFT_SESSION2_LIVE_OK")
+	assertLiveBlockEcho("new-session", "DR_SESSION2_LIVE_OK")
 
 	// 6. Live server OSC 7501 block.status_changed event propagates into GUI store
 	sess2ID := store.ActiveSessionID.Get()
@@ -245,14 +244,14 @@ func TestGUIConnectedToLivePersistentServerE2E(t *testing.T) {
 	})
 	a.Find("id:pane-exited-bar-" + soleID)
 	a.Press("id:pane-restart-" + soleID)
-	assertLiveBlockEcho("restarted-pane", "WEFT_RESTARTED_OK")
+	assertLiveBlockEcho("restarted-pane", "DR_RESTARTED_OK")
 }
 
 func TestMultiClientLiveSyncAndOnClientPerformE2E(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
-	sockDir, err := os.MkdirTemp("", "weft-sync-*")
+	sockDir, err := os.MkdirTemp("", "dr-sync-*")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -299,7 +298,7 @@ func TestMultiClientLiveSyncAndOnClientPerformE2E(t *testing.T) {
 	}
 	defer cli.Close()
 
-	if _, err := cli.NewWindow(ctx, sessID, client.NewWindowParams{Label: "FromCLI", Command: []string{"/bin/sh"}}); err != nil {
+	if _, err := cli.NewWindow(ctx, sessID, client.NewWindowParams{Label: "FromCLI", Command: []string{"cmd.exe"}}); err != nil {
 		t.Fatalf("cli.NewWindow: %v", err)
 	}
 	a.WaitUntil(4*time.Second, func() bool {
@@ -330,7 +329,7 @@ func TestMultiClientLiveSyncAndOnClientPerformE2E(t *testing.T) {
 }
 
 func TestRealShellMultiTabEmbeddedServerNoDisconnect(t *testing.T) {
-	dir, err := os.MkdirTemp("", "weftreal-")
+	dir, err := os.MkdirTemp("", "drreal-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -386,8 +385,7 @@ func TestRealShellMultiTabEmbeddedServerNoDisconnect(t *testing.T) {
 }
 
 func TestLocalServerCrashAutoRecoveryAndDesktopBanner(t *testing.T) {
-	t.Setenv("SHELL", "/bin/sh")
-	dir, err := os.MkdirTemp("", "weftrecover-")
+	dir, err := os.MkdirTemp("", "drrecover-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -450,7 +448,7 @@ func TestLocalServerCrashAutoRecoveryAndDesktopBanner(t *testing.T) {
 	a.Find("id:terminal-active")
 	oldBlockID := store.ActiveBlock().BlockID
 
-	// Kill the first local server out from under the live GUI (simulating an older Weft.app closing).
+	// Kill the first local server out from under the live GUI (simulating an older DR Terminal.app closing).
 	shutCtx, shutCancel := context.WithTimeout(context.Background(), 2*time.Second)
 	_ = srv1.Shutdown(shutCtx)
 	shutCancel()
@@ -470,8 +468,7 @@ func TestLocalServerCrashAutoRecoveryAndDesktopBanner(t *testing.T) {
 }
 
 func TestClientBackendSpecialPanesRecipesPromptQueuePortsAndTabMove(t *testing.T) {
-	t.Setenv("SHELL", "/bin/sh")
-	dir, err := os.MkdirTemp("", "weft-full-")
+	dir, err := os.MkdirTemp("", "dr-full-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}

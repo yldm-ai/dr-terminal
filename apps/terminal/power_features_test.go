@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
 )
 
 func TestShellQuoteAndDroppedPaths(t *testing.T) {
@@ -26,12 +26,12 @@ func TestShellQuoteAndDroppedPaths(t *testing.T) {
 
 func TestQuickSelectExtractor(t *testing.T) {
 	sample := strings.Join([]string{
-		"weft v1.0.0 (darwin/arm64) — type help",
+		"dr v1.0.0 (darwin/arm64) — type help",
 		"commit 42b4fd9a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e",
 		"listening on 192.168.88.168:7502",
 		"error at ./apps/terminal/internal/pane/pane.go:142:9",
 		"id=01a25044-28be-73c4-a259-beaed99270a6",
-		"docs: https://github.com/nsgo-dev/weft-app/pull/1.",
+		"docs: https://github.com/yldm-ai/dr-terminal/pull/1.",
 	}, "\n")
 
 	items := state.ExtractQuickSelectItems(sample, 16)
@@ -39,7 +39,7 @@ func TestQuickSelectExtractor(t *testing.T) {
 		t.Fatalf("expected >=5 extracted items, got %d: %+v", len(items), items)
 	}
 	// Newest line (URL) should get hint "1".
-	if items[0].Kind != "url" || items[0].Text != "https://github.com/nsgo-dev/weft-app/pull/1" || items[0].Hint != "1" {
+	if items[0].Kind != "url" || items[0].Text != "https://github.com/yldm-ai/dr-terminal/pull/1" || items[0].Hint != "1" {
 		t.Fatalf("unexpected first quick-select item: %+v", items[0])
 	}
 	kinds := map[string]bool{}
@@ -72,7 +72,7 @@ func TestSnippetsLibraryAddRunAndDelete(t *testing.T) {
 	a.Find("id:snippets-new-form")
 	a.Type("id:snippet-new-title", "Echo Test")
 	a.Type("id:snippet-new-tag", "test")
-	a.Type("id:snippet-new-cmd", "echo WEFT_SNIPPET_OK")
+	a.Type("id:snippet-new-cmd", "echo DR_SNIPPET_OK")
 	a.Press("id:snippet-save-btn")
 
 	if got := len(store.Snippets.Get()); got != initialCount+1 {
@@ -176,7 +176,7 @@ func TestLayoutPresetsPaneSwapInspectorAndQuickSelect(t *testing.T) {
 	// Quick-Select overlay with real URL in active terminal scrollback.
 	scopeRun(a, store, func() {
 		blk := store.ActiveBlock()
-		blk.Terminal.Feed([]byte("preview ready: https://weft.nsgo.dev/docs/mobile\r\n"))
+		blk.Terminal.Feed([]byte("preview ready: https://dr.nsgo.dev/docs/mobile\r\n"))
 	})
 	a.Press("id:statusbar-quickselect")
 	a.Find("id:quickselect-modal")

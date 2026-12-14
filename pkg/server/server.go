@@ -19,14 +19,14 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/config"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
-// Options configures a Weft Server daemon instance.
+// Options configures a DR Terminal Server daemon instance.
 type Options struct {
-	SocketPath string
+	SocketPath      string
 	TCPAddr         string
 	WSAddr          string
 	TLSCert         string
@@ -36,12 +36,12 @@ type Options struct {
 	StateDir        string
 	RestoreSessions bool
 	ExitEmpty       bool
-	Version    string
-	Commit     string
-	BuiltAt    string
+	Version         string
+	Commit          string
+	BuiltAt         string
 }
 
-// Server is the persistent multi-transport Weft terminal multiplexer daemon.
+// Server is the persistent multi-transport DR Terminal multiplexer daemon.
 type Server struct {
 	opts      Options
 	stateDir  string
@@ -84,7 +84,7 @@ type Server struct {
 	agentMsgSeq     uint64
 }
 
-// New constructs a Weft Server with the provided options. Call Start or Serve to listen.
+// New constructs a DR Terminal Server with the provided options. Call Start or Serve to listen.
 func New(opts Options) (*Server, error) {
 	if opts.Version == "" {
 		opts.Version = "dev"
@@ -336,7 +336,7 @@ func (s *Server) serverVersion() protocol.ServerVersion {
 		Version:   s.opts.Version,
 		Commit:    s.opts.Commit,
 		BuildDate: s.opts.BuiltAt,
-		Protocol:  "weft.v1",
+		Protocol:  "dr.v1",
 		GoVersion: runtime.Version(),
 	}
 }
@@ -382,7 +382,7 @@ func (s *Server) Status() protocol.ServerStatus {
 	}
 }
 
-// ServeStdio serves a single Weft control or data stream over r and w (used for ssh:// stdio).
+// ServeStdio serves a single DR Terminal control or data stream over r and w (used for ssh:// stdio).
 func (s *Server) ServeStdio(ctx context.Context, r io.Reader, w io.Writer) error {
 	if ctx == nil {
 		ctx = s.ctx

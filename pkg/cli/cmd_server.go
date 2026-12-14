@@ -14,23 +14,23 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/config"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 func (s *runState) defaultConfigPath() string {
-	if env := s.getenv("WEFT_CONFIG"); env != "" {
+	if env := s.getenv("DR_CONFIG"); env != "" {
 		return env
 	}
 	if runtime.GOOS == "windows" {
 		if appData := s.getenv("AppData"); appData != "" {
-			return filepath.Join(appData, "weft", "init.lua")
+			return filepath.Join(appData, "dr-terminal", "init.lua")
 		}
 		return config.DefaultConfigPath()
 	}
 	if xdg := s.getenv("XDG_CONFIG_HOME"); xdg != "" {
-		return filepath.Join(xdg, "weft", "init.lua")
+		return filepath.Join(xdg, "dr-terminal", "init.lua")
 	}
 	return config.DefaultConfigPath()
 }
@@ -45,12 +45,12 @@ func (s *runState) defaultLogsPath(socketPath string) string {
 		return filepath.Join(filepath.Dir(socketPath), "server.log")
 	}
 	if dir, err := os.UserCacheDir(); err == nil && dir != "" {
-		return filepath.Join(dir, "weft", "server.log")
+		return filepath.Join(dir, "dr-terminal", "server.log")
 	}
-	return filepath.Join(os.TempDir(), "weft", "server.log")
+	return filepath.Join(os.TempDir(), "dr", "server.log")
 }
 
-// --- weft server ---
+// --- dr server ---
 
 func (s *runState) cmdServer(ctx context.Context, args []string) error {
 	sub, rest, err := s.extractLeadingCommand(args)
@@ -147,9 +147,9 @@ func (s *runState) cmdServerStart(ctx context.Context, args []string) error {
 		return s.writeJSON(info)
 	}
 	if info.PID > 0 {
-		fmt.Fprintf(s.stdout, "weft server started (pid %d, socket %s)\n", info.PID, info.SocketPath)
+		fmt.Fprintf(s.stdout, "dr server started (pid %d, socket %s)\n", info.PID, info.SocketPath)
 	} else {
-		fmt.Fprintf(s.stdout, "weft server started (%s)\n", info.SocketPath)
+		fmt.Fprintf(s.stdout, "dr server started (%s)\n", info.SocketPath)
 	}
 	return nil
 }
@@ -295,7 +295,7 @@ func (s *runState) cmdServerStop(ctx context.Context, args []string) error {
 		if s.global.JSON {
 			return s.writeJSON(map[string]any{"stopped": false, "reason": "not_running"})
 		}
-		fmt.Fprintln(s.stdout, "weft server is not running")
+		fmt.Fprintln(s.stdout, "dr server is not running")
 		return nil
 	}
 	defer c.Close()
@@ -314,7 +314,7 @@ func (s *runState) cmdServerStop(ctx context.Context, args []string) error {
 					"block_count":   st.BlockCount,
 				})
 			}
-			fmt.Fprintf(s.stdout, "weft server busy (%d sessions, %d blocks); not stopped\n", st.SessionCount, st.BlockCount)
+			fmt.Fprintf(s.stdout, "dr server busy (%d sessions, %d blocks); not stopped\n", st.SessionCount, st.BlockCount)
 			return nil
 		}
 	}
@@ -325,7 +325,7 @@ func (s *runState) cmdServerStop(ctx context.Context, args []string) error {
 	if s.global.JSON {
 		return s.writeJSON(map[string]any{"stopped": true})
 	}
-	fmt.Fprintln(s.stdout, "weft server stopped")
+	fmt.Fprintln(s.stdout, "dr server stopped")
 	return nil
 }
 
@@ -347,7 +347,7 @@ func (s *runState) cmdServerStdio(ctx context.Context, args []string) error {
 	return s.app.ServerHooks.RunStdio(ctx, s.defaultSocketPath())
 }
 
-// --- weft config ---
+// --- dr config ---
 
 func (s *runState) cmdConfig(ctx context.Context, args []string) error {
 	sub, rest, err := s.extractLeadingCommand(args)
@@ -377,31 +377,31 @@ func (s *runState) cmdConfig(ctx context.Context, args []string) error {
 	}
 }
 
-const starterInitLua = `-- Weft Lua configuration (~/.config/weft/init.lua)
--- Validate with: weft config check
--- Reload live:   weft config reload
+const starterInitLua = `-- DR Terminal Lua configuration (~/.config/dr-terminal/init.lua)
+-- Validate with: dr config check
+-- Reload live:   dr config reload
 
 -- Appearance & terminal settings
-weft.setting("color_scheme", "dark")
-weft.setting("dark_theme", "GitHub Dark Default")
-weft.setting("light_theme", "GitHub Light Default")
-weft.setting("font_size", 13)
-weft.setting("cursor_style", "bar")
-weft.setting("cursor_blink", true)
-weft.setting("pane_headers", "auto")
-weft.setting("scrollback_mb", 10)
+dr.setting("color_scheme", "dark")
+dr.setting("dark_theme", "GitHub Dark Default")
+dr.setting("light_theme", "GitHub Light Default")
+dr.setting("font_size", 13)
+dr.setting("cursor_style", "bar")
+dr.setting("cursor_blink", true)
+dr.setting("pane_headers", "auto")
+dr.setting("scrollback_mb", 10)
 
 -- Example custom keybindings
--- weft.bind("ctrl+a>|", "pane.split", { direction = "right" })
--- weft.bind("ctrl+a>-", "pane.split", { direction = "below" })
--- weft.bind("ctrl+a>z", "pane.zoom")
+-- dr.bind("ctrl+a>|", "pane.split", { direction = "right" })
+-- dr.bind("ctrl+a>-", "pane.split", { direction = "below" })
+-- dr.bind("ctrl+a>z", "pane.zoom")
 
 -- Example custom Lua action (appears in Command Palette)
--- weft.action({
+-- dr.action({
 --   name = "workspace.dev",
 --   description = "Open side-by-side editor and test runner split",
 --   run = function(ctx)
---     weft.client.queue("pane.split", { direction = "right" })
+--     dr.client.queue("pane.split", { direction = "right" })
 --   end,
 -- })
 `
@@ -582,7 +582,7 @@ func (s *runState) cmdConfigReload(ctx context.Context, args []string) error {
 	return nil
 }
 
-// --- weft keymap ---
+// --- dr keymap ---
 
 func (s *runState) cmdKeymap(_ context.Context, args []string) error {
 	var (
@@ -700,7 +700,7 @@ func (s *runState) cmdKeymap(_ context.Context, args []string) error {
 	return s.writeTable([]string{"KEY", "MODE", "ACTION", "ARGS", "SOURCE"}, rows)
 }
 
-// --- weft hosts ---
+// --- dr hosts ---
 
 func (s *runState) cmdHosts(_ context.Context, args []string) error {
 	sub, rest, err := s.extractLeadingCommand(args)
@@ -863,7 +863,7 @@ func (s *runState) cmdHostsRemove(args []string) error {
 	return nil
 }
 
-// --- weft whoami ---
+// --- dr whoami ---
 
 type whoamiReport struct {
 	Principal  *protocol.Principal `json:"principal,omitempty"`
@@ -912,9 +912,9 @@ func (s *runState) cmdWhoAmI(ctx context.Context, args []string) error {
 		ClientID:  who.ClientID,
 		Endpoint:  endpoint,
 		Version:   s.version(),
-		SessionID: firstNonEmpty(s.global.Session, s.getenv("WEFT_SESSION"), who.SessionID),
-		WindowID:  firstNonEmpty(s.global.Window, s.getenv("WEFT_WINDOW")),
-		BlockID:   firstNonEmpty(s.global.Block, s.getenv("WEFT_BLOCK")),
+		SessionID: firstNonEmpty(s.global.Session, s.getenv("DR_SESSION"), who.SessionID),
+		WindowID:  firstNonEmpty(s.global.Window, s.getenv("DR_WINDOW")),
+		BlockID:   firstNonEmpty(s.global.Block, s.getenv("DR_BLOCK")),
 	}
 	if who.Info.Metadata != nil {
 		report.InstanceID = who.Info.Metadata["instance_id"]
@@ -985,10 +985,10 @@ func firstNonEmpty(vals ...string) string {
 	return ""
 }
 
-// --- weft terminfo ---
+// --- dr terminfo ---
 
-const weftTerminfoSource = `# Weft terminal description (xterm-256color compatible)
-xterm-256color|weft|Weft terminal emulator (256 colors + truecolor),
+const drTerminfoSource = `# DR Terminal description (xterm-256color compatible)
+xterm-256color|dr|DR Terminal emulator (256 colors + truecolor),
 	use=xterm-256color,
 `
 
@@ -1015,10 +1015,10 @@ func (s *runState) cmdTerminfo(ctx context.Context, args []string) error {
 			return s.writeJSON(map[string]any{
 				"term":        "xterm-256color",
 				"truecolor":   true,
-				"description": weftTerminfoSource,
+				"description": drTerminfoSource,
 			})
 		}
-		fmt.Fprintf(s.stdout, "TERM=xterm-256color\n%s", weftTerminfoSource)
+		fmt.Fprintf(s.stdout, "TERM=xterm-256color\n%s", drTerminfoSource)
 		return nil
 
 	case "install":
@@ -1044,7 +1044,7 @@ func (s *runState) cmdTerminfo(ctx context.Context, args []string) error {
 			return fmt.Errorf("tic not found in PATH; install ncurses or use standard TERM=xterm-256color")
 		}
 		cmd := exec.CommandContext(ctx, ticPath, "-x", "-")
-		cmd.Stdin = strings.NewReader(weftTerminfoSource)
+		cmd.Stdin = strings.NewReader(drTerminfoSource)
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("tic failed: %w: %s", err, strings.TrimSpace(string(out)))
@@ -1060,7 +1060,7 @@ func (s *runState) cmdTerminfo(ctx context.Context, args []string) error {
 	}
 }
 
-// --- weft completion ---
+// --- dr completion ---
 
 var topLevelCommands = []string{
 	"new", "ls", "list", "run", "exec", "pane", "split", "recipe", "import",
@@ -1107,8 +1107,8 @@ func (s *runState) cmdCompletion(_ context.Context, args []string) error {
 
 func generateBashCompletion() string {
 	cmds := strings.Join(topLevelCommands, " ")
-	return fmt.Sprintf(`# bash completion for weft
-_weft_completions() {
+	return fmt.Sprintf(`# bash completion for dr
+_dr_completions() {
     local cur prev words cword
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
@@ -1176,14 +1176,14 @@ _weft_completions() {
             ;;
     esac
 }
-complete -F _weft_completions weft
+complete -F _dr_completions dr
 `, cmds)
 }
 
 func generateZshCompletion() string {
-	return `#compdef weft
+	return `#compdef dr
 
-_weft() {
+_dr() {
     local -a commands
     commands=(
         'new:Create a new session'
@@ -1205,7 +1205,7 @@ _weft() {
         'capture:Capture terminal screen or scrollback'
         'kill:Destroy session(s)'
         'open:Open URL or file on client'
-        'cp:Copy files to/from a remote Weft server'
+        'cp:Copy files to/from a remote DR Terminal server'
         'forward:Forward TCP or Unix ports'
         'fwd:Forward TCP or Unix ports'
         'focus:Focus a block, window, or direction'
@@ -1223,7 +1223,7 @@ _weft() {
         'agent:Inspect coding agents or manage hooks'
         'api:Inspect and invoke RPC methods'
         'actions:List available actions'
-        'server:Manage Weft server daemon'
+        'server:Manage DR Terminal server daemon'
         'pair:Pair mobile and remote devices via QR code'
         'config:Check or reload configuration'
         'keymap:Display active keybindings and modes'
@@ -1255,7 +1255,7 @@ _weft() {
 
     case $state in
         cmd)
-            _describe -t commands 'weft command' commands
+            _describe -t commands 'dr command' commands
             ;;
         args)
             case $words[1] in
@@ -1280,29 +1280,29 @@ _weft() {
     esac
 }
 
-_weft "$@"
+_dr "$@"
 `
 }
 
 func generateFishCompletion() string {
 	var b strings.Builder
-	b.WriteString("# fish completion for weft\n")
-	b.WriteString("complete -c weft -f\n")
-	b.WriteString("complete -c weft -s S -l server -r -d 'Target server host label or address'\n")
-	b.WriteString("complete -c weft -l socket -r -F -d 'Explicit Unix socket path'\n")
-	b.WriteString("complete -c weft -s C -l client -r -d 'Target client ID or label'\n")
-	b.WriteString("complete -c weft -s s -l session -r -d 'Target session ID or label'\n")
-	b.WriteString("complete -c weft -s b -l block -r -d 'Target block ID or label'\n")
-	b.WriteString("complete -c weft -s w -l window -r -d 'Target window ID or label'\n")
-	b.WriteString("complete -c weft -l json -d 'Emit structured JSON output'\n")
-	b.WriteString("complete -c weft -l autostart -d 'Auto-start local server'\n")
-	b.WriteString("complete -c weft -l no-autostart -d 'Disable auto-start'\n")
-	b.WriteString("complete -c weft -l timeout -r -d 'RPC timeout duration'\n")
-	b.WriteString("complete -c weft -l color -r -a 'auto always never' -d 'Color output mode'\n")
-	b.WriteString("complete -c weft -s v -l verbose -d 'Verbose output'\n")
-	b.WriteString("complete -c weft -s h -l help -d 'Show help'\n")
+	b.WriteString("# fish completion for dr\n")
+	b.WriteString("complete -c dr -f\n")
+	b.WriteString("complete -c dr -s S -l server -r -d 'Target server host label or address'\n")
+	b.WriteString("complete -c dr -l socket -r -F -d 'Explicit Unix socket path'\n")
+	b.WriteString("complete -c dr -s C -l client -r -d 'Target client ID or label'\n")
+	b.WriteString("complete -c dr -s s -l session -r -d 'Target session ID or label'\n")
+	b.WriteString("complete -c dr -s b -l block -r -d 'Target block ID or label'\n")
+	b.WriteString("complete -c dr -s w -l window -r -d 'Target window ID or label'\n")
+	b.WriteString("complete -c dr -l json -d 'Emit structured JSON output'\n")
+	b.WriteString("complete -c dr -l autostart -d 'Auto-start local server'\n")
+	b.WriteString("complete -c dr -l no-autostart -d 'Disable auto-start'\n")
+	b.WriteString("complete -c dr -l timeout -r -d 'RPC timeout duration'\n")
+	b.WriteString("complete -c dr -l color -r -a 'auto always never' -d 'Color output mode'\n")
+	b.WriteString("complete -c dr -s v -l verbose -d 'Verbose output'\n")
+	b.WriteString("complete -c dr -s h -l help -d 'Show help'\n")
 	for _, cmd := range topLevelCommands {
-		fmt.Fprintf(&b, "complete -c weft -n '__fish_use_subcommand' -a '%s'\n", cmd)
+		fmt.Fprintf(&b, "complete -c dr -n '__fish_use_subcommand' -a '%s'\n", cmd)
 	}
 	subMap := map[string][]string{
 		"pane":       {"run", "exec", "ls", "list", "capture", "split", "close"},
@@ -1329,101 +1329,101 @@ func generateFishCompletion() string {
 	sort.Strings(keys)
 	for _, k := range keys {
 		for _, sub := range subMap[k] {
-			fmt.Fprintf(&b, "complete -c weft -n '__fish_seen_subcommand_from %s' -a '%s'\n", k, sub)
+			fmt.Fprintf(&b, "complete -c dr -n '__fish_seen_subcommand_from %s' -a '%s'\n", k, sub)
 		}
 	}
 	return b.String()
 }
 
-// --- weft skill & __internal skill ---
+// --- dr skill & __internal skill ---
 
-const weftAgentSkillGuide = `# Weft CLI Guide for AI Coding Agents
+const drAgentSkillGuide = `# DR Terminal CLI Guide for AI Coding Agents
 
-Use the ` + "`weft`" + ` CLI to manage persistent Weft sessions, tabs (windows), split panes (blocks), run commands, inspect terminal output, and control connected Weft apps.
+Use the ` + "`dr`" + ` CLI to manage persistent DR Terminal sessions, tabs (windows), split panes (blocks), run commands, inspect terminal output, and control connected DR Terminal apps.
 
 ## Core Principles
 
 1. Always pass ` + "`--json`" + ` when parsing output programmatically.
-2. Start by inspecting context with ` + "`weft whoami --json`" + ` and listing workspaces with ` + "`weft ls --json`" + `.
-3. Target resources explicitly via ` + "`-s/--session`" + `, ` + "`-w/--window`" + `, ` + "`-b/--block`" + `, or ` + "`-C/--client`" + `. Inside a Weft PTY, ` + "`$WEFT_BLOCK`" + ` is automatically used as the default target.
-4. Prefer ` + "`weft run --wait --json -- <cmd>`" + ` for non-interactive commands so you get deterministic exit status.
-5. For interactive tools (servers, REPLs, TUI debuggers), launch in a split or window and inspect with ` + "`weft capture`" + `, ` + "`weft send`" + `, and ` + "`weft send-key`" + `.
+2. Start by inspecting context with ` + "`dr whoami --json`" + ` and listing workspaces with ` + "`dr ls --json`" + `.
+3. Target resources explicitly via ` + "`-s/--session`" + `, ` + "`-w/--window`" + `, ` + "`-b/--block`" + `, or ` + "`-C/--client`" + `. Inside a DR Terminal PTY, ` + "`$DR_BLOCK`" + ` is automatically used as the default target.
+4. Prefer ` + "`dr run --wait --json -- <cmd>`" + ` for non-interactive commands so you get deterministic exit status.
+5. For interactive tools (servers, REPLs, TUI debuggers), launch in a split or window and inspect with ` + "`dr capture`" + `, ` + "`dr send`" + `, and ` + "`dr send-key`" + `.
 
 ## Essential Commands
 
 ### Sessions, Windows & Blocks
-- ` + "`weft new [NAME] -- <cmd>`" + ` — create a session
-- ` + "`weft ls --json`" + ` — list sessions
-- ` + "`weft session inspect [SESSION] --json`" + ` — full window/layer/block tree
-- ` + "`weft window new [NAME] -- <cmd>`" + ` — open a new tab
-- ` + "`weft split --split=right|left|above|below [-b BLOCK] [--dir DIR] -- <cmd>`" + ` — split a pane
-- ` + "`weft block ls --json`" + ` / ` + "`weft block inspect [BLOCK] --json`" + ` — list or inspect panes
+- ` + "`dr new [NAME] -- <cmd>`" + ` — create a session
+- ` + "`dr ls --json`" + ` — list sessions
+- ` + "`dr session inspect [SESSION] --json`" + ` — full window/layer/block tree
+- ` + "`dr window new [NAME] -- <cmd>`" + ` — open a new tab
+- ` + "`dr split --split=right|left|above|below [-b BLOCK] [--dir DIR] -- <cmd>`" + ` — split a pane
+- ` + "`dr block ls --json`" + ` / ` + "`dr block inspect [BLOCK] --json`" + ` — list or inspect panes
 
 ### Running & Controlling Terminals
-- ` + "`weft run --wait [--keep-open] [--dir DIR] [--label NAME] -- <cmd>`" + ` — run in a new block and wait for exit code (` + "`--keep-open`" + ` retains scrollback after exit)
-- ` + "`weft exec [-b BLOCK] [--timeout-sec 30] -- <cmd>`" + ` / ` + "`weft pane exec ...`" + ` — run a command inside an existing interactive shell pane and return structured output + exit code
-- ` + "`weft send [-b BLOCK] [--newline | --submit | --submit-now] \"text\"`" + ` — type input or queue a FIFO follow-up prompt safely (` + "`--submit`" + ` waits if the agent is working or awaiting approval)
-- ` + "`weft queue <list|clear|add> [-b BLOCK] [TEXT]`" + ` — inspect, clear, or add queued follow-up prompts
-- ` + "`weft ports [-b BLOCK] --json`" + ` / ` + "`weft process [-b BLOCK] --json`" + ` — inspect listening TCP ports and process trees owned by Weft terminal panes
-- ` + "`weft close [BLOCK]`" + ` — close a block/pane (auto-pruning empty windows)
-- ` + "`weft send-key [-b BLOCK] ctrl+c`" + ` — send control or navigation keys
-- ` + "`weft capture [-b BLOCK] [--lines N] [--scrollback] [--trim] [--format text|ansi|html]`" + ` — read terminal screen
-- ` + "`weft wait [-b BLOCK] [--status done,blocked,error] [--timeout 5m]`" + ` — wait for exit or OSC 7501 status
-- ` + "`weft events [-s SESSION] [--type TYPE] --json`" + ` — stream NDJSON server events
+- ` + "`dr run --wait [--keep-open] [--dir DIR] [--label NAME] -- <cmd>`" + ` — run in a new block and wait for exit code (` + "`--keep-open`" + ` retains scrollback after exit)
+- ` + "`dr exec [-b BLOCK] [--timeout-sec 30] -- <cmd>`" + ` / ` + "`dr pane exec ...`" + ` — run a command inside an existing interactive shell pane and return structured output + exit code
+- ` + "`dr send [-b BLOCK] [--newline | --submit | --submit-now] \"text\"`" + ` — type input or queue a FIFO follow-up prompt safely (` + "`--submit`" + ` waits if the agent is working or awaiting approval)
+- ` + "`dr queue <list|clear|add> [-b BLOCK] [TEXT]`" + ` — inspect, clear, or add queued follow-up prompts
+- ` + "`dr ports [-b BLOCK] --json`" + ` / ` + "`dr process [-b BLOCK] --json`" + ` — inspect listening TCP ports and process trees owned by DR Terminal panes
+- ` + "`dr close [BLOCK]`" + ` — close a block/pane (auto-pruning empty windows)
+- ` + "`dr send-key [-b BLOCK] ctrl+c`" + ` — send control or navigation keys
+- ` + "`dr capture [-b BLOCK] [--lines N] [--scrollback] [--trim] [--format text|ansi|html]`" + ` — read terminal screen
+- ` + "`dr wait [-b BLOCK] [--status done,blocked,error] [--timeout 5m]`" + ` — wait for exit or OSC 7501 status
+- ` + "`dr events [-s SESSION] [--type TYPE] --json`" + ` — stream NDJSON server events
 
 ### Built-in Panes, Recipes & Config Import
-- ` + "`weft browser <URL>`" + ` / ` + "`weft diff [DIR] [--staged|--branch]`" + ` / ` + "`weft markdown <FILE>`" + ` / ` + "`weft view <FILE>`" + ` — open native Browser, live Git Diff, Markdown, or File Viewer split panes
-- ` + "`weft recipe list|save|open|delete`" + ` — save and instantiate multi-pane workspace layout recipes
-- ` + "`weft import <ghostty|kitty|alacritty> [--path FILE] [--apply]`" + ` — convert existing terminal config to Weft Lua
+- ` + "`dr browser <URL>`" + ` / ` + "`dr diff [DIR] [--staged|--branch]`" + ` / ` + "`dr markdown <FILE>`" + ` / ` + "`dr view <FILE>`" + ` — open native Browser, live Git Diff, Markdown, or File Viewer split panes
+- ` + "`dr recipe list|save|open|delete`" + ` — save and instantiate multi-pane workspace layout recipes
+- ` + "`dr import <ghostty|kitty|alacritty> [--path FILE] [--apply]`" + ` — convert existing terminal config to DR Terminal Lua
 
 ### Layout, Actions & Remote Operations
-- ` + "`weft focus [TARGET | --direction left|right|up|down|next|prev]`" + `
-- ` + "`weft zoom [BLOCK] [--on | --off | --toggle]`" + `
-- ` + "`weft move BLOCK --beside TARGET --split=right|left|above|below`" + `
-- ` + "`weft swap BLOCK_A BLOCK_B`" + `
-- ` + "`weft resize [-b BLOCK] --direction right --amount 10`" + `
-- ` + "`weft do ACTION [key=val...]`" + ` / ` + "`weft do --lua \"weft.call('session.list')\"`" + `
-- ` + "`weft cp [-r] HOST:/remote/path ./local`" + ` — copy files over Weft binary streams
-- ` + "`weft forward -L 8080:127.0.0.1:8080`" + ` — tunnel TCP/Unix ports
-- ` + "`weft server install ssh://user@host`" + ` — bootstrap and verify remote Weft daemon over SSH
-- ` + "`weft api list --json`" + ` / ` + "`weft api describe METHOD`" + ` / ` + "`weft api call METHOD k=v`" + `
+- ` + "`dr focus [TARGET | --direction left|right|up|down|next|prev]`" + `
+- ` + "`dr zoom [BLOCK] [--on | --off | --toggle]`" + `
+- ` + "`dr move BLOCK --beside TARGET --split=right|left|above|below`" + `
+- ` + "`dr swap BLOCK_A BLOCK_B`" + `
+- ` + "`dr resize [-b BLOCK] --direction right --amount 10`" + `
+- ` + "`dr do ACTION [key=val...]`" + ` / ` + "`dr do --lua \"dr.call('session.list')\"`" + `
+- ` + "`dr cp [-r] HOST:/remote/path ./local`" + ` — copy files over DR Terminal binary streams
+- ` + "`dr forward -L 8080:127.0.0.1:8080`" + ` — tunnel TCP/Unix ports
+- ` + "`dr server install ssh://user@host`" + ` — bootstrap and verify remote DR Terminal daemon over SSH
+- ` + "`dr api list --json`" + ` / ` + "`dr api describe METHOD`" + ` / ` + "`dr api call METHOD k=v`" + `
 
 ### AI Coding Agents, Multi-Agent Inbox & Pairing
-- ` + "`weft status <working|blocked|done|error|idle> [MSG] [--agent NAME] [--progress N]`" + ` — report live agent/program status
-- ` + "`weft agent list --json`" + ` / ` + "`weft agent status --json`" + ` — inspect supported and active coding agents
-- ` + "`weft agent hooks <print|install|uninstall|status|doctor> <claude|codex|gemini|all>`" + ` — manage native agent hooks
-- ` + "`weft agent message [-b TARGET] [--from NAME] \"msg\"`" + ` / ` + "`weft agent inbox [-b BLOCK] --json`" + ` — pass structured peer messages between agent panes
-- ` + "`weft pair open|status|confirm|reject|close|ls|remove`" + ` — pair mobile and remote Weft clients via QR code
+- ` + "`dr status <working|blocked|done|error|idle> [MSG] [--agent NAME] [--progress N]`" + ` — report live agent/program status
+- ` + "`dr agent list --json`" + ` / ` + "`dr agent status --json`" + ` — inspect supported and active coding agents
+- ` + "`dr agent hooks <print|install|uninstall|status|doctor> <claude|codex|gemini|all>`" + ` — manage native agent hooks
+- ` + "`dr agent message [-b TARGET] [--from NAME] \"msg\"`" + ` / ` + "`dr agent inbox [-b BLOCK] --json`" + ` — pass structured peer messages between agent panes
+- ` + "`dr pair open|status|confirm|reject|close|ls|remove`" + ` — pair mobile and remote DR Terminal clients via QR code
 
 ### Configuration & Daemon
-- ` + "`weft config init`" + ` / ` + "`weft config get [KEY]`" + ` / ` + "`weft config check --json`" + ` / ` + "`weft config doctor --json`" + ` / ` + "`weft config reload`" + `
-- ` + "`weft keymap --json`" + `
-- ` + "`weft server status --json`" + ` / ` + "`weft server logs -n 100`" + `
+- ` + "`dr config init`" + ` / ` + "`dr config get [KEY]`" + ` / ` + "`dr config check --json`" + ` / ` + "`dr config doctor --json`" + ` / ` + "`dr config reload`" + `
+- ` + "`dr keymap --json`" + `
+- ` + "`dr server status --json`" + ` / ` + "`dr server logs -n 100`" + `
 `
 
-const weftSkillStub = `---
-name: weft
-description: Use the weft CLI to manage Weft sessions, open tabs, arrange panes, run commands, inspect terminal output, and control connected Weft apps.
+const drSkillStub = `---
+name: dr
+description: Use the dr CLI to manage DR Terminal sessions, open tabs, arrange panes, run commands, inspect terminal output, and control connected DR Terminal apps.
 metadata:
-  weft-stub: "2"
+  dr-stub: "2"
 ---
-<!-- Installed by "weft skill setup". Remove it with "weft skill remove". -->
+<!-- Installed by "dr skill setup". Remove it with "dr skill remove". -->
 
-Run ` + "`weft __internal skill`" + ` and follow the guide it prints. The guide comes from
-the installed Weft CLI, so it describes the commands available in that version.
+Run ` + "`dr __internal skill`" + ` and follow the guide it prints. The guide comes from
+the installed DR Terminal CLI, so it describes the commands available in that version.
 
-If the command fails, the installed Weft version predates the guide. Start with
-` + "`weft whoami --json`" + `, then use ` + "`weft --help`" + ` and ` + "`weft COMMAND --help`" + `.
+If the command fails, the installed DR Terminal version predates the guide. Start with
+` + "`dr whoami --json`" + `, then use ` + "`dr --help`" + ` and ` + "`dr COMMAND --help`" + `.
 `
 
 func (s *runState) defaultSkillDir() string {
-	if env := s.getenv("WEFT_SKILL_DIR"); env != "" {
+	if env := s.getenv("DR_SKILL_DIR"); env != "" {
 		return env
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".agents", "skills", "weft")
+		return filepath.Join(home, ".agents", "skills", "dr-terminal")
 	}
-	return filepath.Join(".agents", "skills", "weft")
+	return filepath.Join(".agents", "skills", "dr-terminal")
 }
 
 func (s *runState) cmdSkill(_ context.Context, args []string) error {
@@ -1454,9 +1454,9 @@ func (s *runState) cmdSkill(_ context.Context, args []string) error {
 	switch sub {
 	case "show":
 		if s.global.JSON {
-			return s.writeJSON(map[string]any{"guide": weftAgentSkillGuide})
+			return s.writeJSON(map[string]any{"guide": drAgentSkillGuide})
 		}
-		fmt.Fprint(s.stdout, weftAgentSkillGuide)
+		fmt.Fprint(s.stdout, drAgentSkillGuide)
 		return nil
 
 	case "setup":
@@ -1468,13 +1468,13 @@ func (s *runState) cmdSkill(_ context.Context, args []string) error {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return fmt.Errorf("create skill directory %q: %w", dir, err)
 		}
-		if err := os.WriteFile(skillFile, []byte(weftSkillStub), 0o644); err != nil {
+		if err := os.WriteFile(skillFile, []byte(drSkillStub), 0o644); err != nil {
 			return fmt.Errorf("write skill file %q: %w", skillFile, err)
 		}
 		if s.global.JSON {
 			return s.writeJSON(map[string]any{"installed": true, "path": skillFile})
 		}
-		fmt.Fprintf(s.stdout, "installed Weft skill stub at %s\n", skillFile)
+		fmt.Fprintf(s.stdout, "installed DR Terminal skill stub at %s\n", skillFile)
 		return nil
 
 	case "remove", "rm":
@@ -1497,9 +1497,9 @@ func (s *runState) cmdSkill(_ context.Context, args []string) error {
 			return s.writeJSON(map[string]any{"removed": existed, "path": skillFile})
 		}
 		if existed {
-			fmt.Fprintf(s.stdout, "removed Weft skill stub at %s\n", skillFile)
+			fmt.Fprintf(s.stdout, "removed DR Terminal skill stub at %s\n", skillFile)
 		} else {
-			fmt.Fprintf(s.stdout, "no Weft skill stub found at %s\n", skillFile)
+			fmt.Fprintf(s.stdout, "no DR Terminal skill stub found at %s\n", skillFile)
 		}
 		return nil
 
@@ -1519,16 +1519,16 @@ func (s *runState) cmdInternal(_ context.Context, args []string) error {
 	switch sub {
 	case "skill":
 		if s.global.JSON {
-			return s.writeJSON(map[string]any{"guide": weftAgentSkillGuide})
+			return s.writeJSON(map[string]any{"guide": drAgentSkillGuide})
 		}
-		fmt.Fprint(s.stdout, weftAgentSkillGuide)
+		fmt.Fprint(s.stdout, drAgentSkillGuide)
 		return nil
 	default:
 		return errUsage("unknown __internal subcommand %q", sub)
 	}
 }
 
-// --- weft version ---
+// --- dr version ---
 
 func (s *runState) cmdVersion(_ context.Context, args []string) error {
 	parsed, err := s.parseCommandFlags(args, nil)
@@ -1555,7 +1555,7 @@ func (s *runState) cmdVersion(_ context.Context, args []string) error {
 	if s.global.JSON {
 		return s.writeJSON(info)
 	}
-	fmt.Fprintf(s.stdout, "weft %s (commit %s, built %s, api %s, %s %s/%s)\n",
+	fmt.Fprintf(s.stdout, "dr %s (commit %s, built %s, api %s, %s %s/%s)\n",
 		s.version(), s.commit(), s.builtAt(), APIRevision, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 	return nil
 }

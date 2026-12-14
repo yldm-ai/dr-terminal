@@ -12,9 +12,9 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
 )
 
 // renderSpecialPane renders built-in non-terminal split panes:
@@ -95,13 +95,13 @@ func (v View) renderBrowserPane(cx *core.Scope, blk *state.BlockState) core.Node
 			bid := v.BlockID
 			go func() {
 				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-				_, _ = store.CallServerRPC(ctx, "weft.browser.navigate", map[string]any{"block_id": bid, "url": u})
+				_, _ = store.CallServerRPC(ctx, "dr.browser.navigate", map[string]any{"block_id": bid, "url": u})
 				cancel()
 			}()
 		}
 	}
 
-	// React to server-pushed URL updates (e.g. from `weft browser` or another client).
+	// React to server-pushed URL updates (e.g. from `dr browser` or another client).
 	cx.Effect(func() {
 		store.StatusRev.Get()
 		if blk.URL != "" && blk.URL != currentURL.Get() {
@@ -261,7 +261,7 @@ func (v View) renderDiffPane(cx *core.Scope, blk *state.BlockState) core.Node {
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
 			if store.HasRemoteServer() {
-				if res, err := store.CallServerRPC(ctx, "weft.diff.read", map[string]any{"block_id": bid, "source": src}); err == nil {
+				if res, err := store.CallServerRPC(ctx, "dr.diff.read", map[string]any{"block_id": bid, "source": src}); err == nil {
 					if m, ok := res.(map[string]any); ok {
 						if txt, ok := m["diff"].(string); ok {
 							if len(txt) > 128*1024 {
@@ -472,9 +472,9 @@ func (v View) renderDocumentPane(cx *core.Scope, blk *state.BlockState) core.Nod
 
 	reload := func() {
 		bid := v.BlockID
-		method := "weft.file.read"
+		method := "dr.file.read"
 		if isMD {
-			method = "weft.markdown.read"
+			method = "dr.markdown.read"
 		}
 		if store.HasRemoteServer() {
 			go func() {

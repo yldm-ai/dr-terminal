@@ -1,36 +1,18 @@
-name: Weft
-id: dev.nsgo.weft
-version: 0.1.1
+name: DR Terminal
+id: ai.yldm.drterminal
+version: 0.1.0
 
-url_schemes: [weft]
+url_schemes: [dr-terminal]
 
 icon:
   png: assets/Icon.png
-  apple: assets/AppIcon.icns
-  android:
-    foreground: assets/android-foreground.png
-    background: assets/android-background.png
-    monochrome: assets/android-monochrome.png
 
 launch_screen:
   background: "#0D1117"
 
 release:
-  github: nsgo-dev/weft-app
-
-apple:
-  info:
-    LSMinimumSystemVersion: "13.0"
-    MinimumOSVersion: "15.0"
-    NSCameraUsageDescription: "Weft uses the camera to scan pairing QR codes from your desktop computer."
-    NSLocalNetworkUsageDescription: "Weft connects to your paired desktop Weft server over your local network."
-    NSAppTransportSecurity:
-      NSAllowsLocalNetworking: true
-
-android:
-  permissions: [INTERNET, CAMERA]
-  uses_cleartext_traffic: true
+  github: yldm-ai/dr-terminal
 
 build:
   output: dist
-  targets: [macos_arm64, windows_x64, linux_x64, web]
+  targets: [windows_x64, windows_arm64]

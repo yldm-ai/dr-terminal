@@ -9,9 +9,9 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
 )
 
 const (
@@ -73,7 +73,7 @@ type filteredResult struct {
 	Total int
 }
 
-// View renders the Weft Command Palette modal overlay with ranked fuzzy search across
+// View renders the DR Terminal Command Palette modal overlay with ranked fuzzy search across
 // Sessions, Tabs, Panes, Actions, Snippets, and Ghostty Themes.
 type View struct {
 	Store *state.Store
@@ -186,7 +186,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 			{tr.QuickSelect, "client.quick_select.toggle", "shift+mod+o", nil},
 			{tr.Settings, "client.settings", "mod+,", nil},
 			{tr.ToggleSidebar, "client.sidebar.toggle", "mod+b", nil},
-			{tr.MenuClear, "weft.terminal.clear", "", nil},
+			{tr.MenuClear, "dr.terminal.clear", "", nil},
 			{tr.SwapNextPane, "pane.swap_next", "ctrl+a s", nil},
 			{tr.NewFloatingPane, "pane.new_floating", "", nil},
 			{tr.FloatPane, "pane.float", "ctrl+a f", nil},
@@ -203,7 +203,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 			{tr.PairMobileDevice + "…", "client.pair_device", "", nil},
 			{tr.ReloadConfig, "client.config.reload", "", nil},
 			{tr.MenuToggleTheme, "client.appearance.switch_mode", "", nil},
-			{tr.MenuReset, "weft.terminal.reset", "", nil},
+			{tr.MenuReset, "dr.terminal.reset", "", nil},
 			{tr.MenuUndoClose, "session.undo_close", "shift+mod+t", nil},
 			{tr.MenuFontInc, "client.font.increase", "mod+=", nil},
 			{tr.MenuFontDec, "client.font.decrease", "mod+-", nil},
@@ -783,7 +783,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 							ui.Textf(func() string {
 								res := filtered.Get()
 								if strings.TrimSpace(query.Get()) == "" {
-									return "Weft"
+									return "DR Terminal"
 								}
 								if res.Total > len(res.Items) {
 									return fmt.Sprintf("%d / %d", len(res.Items), res.Total)

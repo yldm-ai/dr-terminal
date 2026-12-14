@@ -2,11 +2,11 @@ package state
 
 import (
 	"github.com/nsgo-dev/nsgo/base/terminal"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/i18n"
-	"github.com/nsgo-dev/weft-app/pkg/config"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/i18n"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
 )
 
-// Settings holds the complete Weft Terminal configuration model.
+// Settings holds the complete DR Terminal configuration model.
 type Settings struct {
 	// Appearance
 	ColorScheme   string // "system", "dark", "light"
@@ -60,7 +60,7 @@ type Settings struct {
 	KeyBindings      []config.Binding
 }
 
-// DefaultSettings returns Weft's default settings.
+// DefaultSettings returns DR Terminal's default settings.
 func DefaultSettings() Settings {
 	return Settings{
 		ColorScheme:   "dark",
@@ -291,7 +291,7 @@ func (s Settings) TerminalCursorStyle() terminal.CursorStyle {
 	}
 }
 
-// ApplyLuaSettings applies values declared via weft.setting(...) / weft.set(...)
+// ApplyLuaSettings applies values declared via dr.setting(...) / dr.set(...)
 // in init.lua onto s with safe bounds validation.
 func (s *Settings) ApplyLuaSettings(m map[string]any) {
 	if len(m) == 0 {

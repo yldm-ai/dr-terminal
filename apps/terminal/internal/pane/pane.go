@@ -11,24 +11,24 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 	uiterminal "github.com/nsgo-dev/nsgo/ui/terminal"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // View renders a single terminal pane: compact header, Ghostty VT view,
 // Find bar overlay, and Vim-style Copy Mode overlay.
 type View struct {
-	Store       *state.Store
-	BlockID     string
-	ShowHeader  bool
-	HideHeader  bool
-	IsFloating  bool
-	IsFocused   bool
-	IsZoomed    bool
-	MultiPane   bool
-	TestID      string
+	Store      *state.Store
+	BlockID    string
+	ShowHeader bool
+	HideHeader bool
+	IsFloating bool
+	IsFocused  bool
+	IsZoomed   bool
+	MultiPane  bool
+	TestID     string
 }
 
 func (v View) Render(cx *core.Scope) core.Node {
@@ -133,8 +133,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 				{Separator: true},
 				{Label: tr.CopyScrollback, OnSelect: func() { store.Dispatch("pane.scrollback.copy", nil) }},
 				{Label: tr.ExportTranscript, OnSelect: func() { store.Dispatch("pane.scrollback.export", nil) }},
-				{Label: tr.MenuClear, OnSelect: func() { store.Dispatch("weft.terminal.clear", nil) }},
-				{Label: tr.MenuReset, OnSelect: func() { store.Dispatch("weft.terminal.reset", nil) }},
+				{Label: tr.MenuClear, OnSelect: func() { store.Dispatch("dr.terminal.clear", nil) }},
+				{Label: tr.MenuReset, OnSelect: func() { store.Dispatch("dr.terminal.reset", nil) }},
 				{Separator: true},
 				{Label: tr.Close, Shortcut: "mod+w", OnSelect: func() { store.Dispatch("pane.close", map[string]any{"block_id": v.BlockID}) }},
 			}, ev.PagePosition, nil)
@@ -242,7 +242,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 						}
 						rcAction := terminal.RightClickContextMenu
 						if cx.Env().Desktop() {
-							// Leave desktop secondary clicks to Weft's full native context menu.
+							// Leave desktop secondary clicks to DR Terminal's full native context menu.
 							rcAction = terminal.RightClickIgnore
 						}
 						return uiterminal.View{

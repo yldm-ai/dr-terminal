@@ -5,13 +5,13 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/motion"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/state"
-	"github.com/nsgo-dev/weft-app/pkg/config"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
 )
 
 // Binder hooks NSGo keyboard shortcuts dynamically from config.Matcher.PassKeys()
-// and feeds every matched stroke into the Weft key chord / modal engine.
+// and feeds every matched stroke into the DR Terminal key chord / modal engine.
 type Binder struct {
 	Store *state.Store
 }

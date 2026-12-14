@@ -14,14 +14,14 @@ import (
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/i18n"
-	"github.com/nsgo-dev/weft-app/apps/terminal/internal/theme"
-	"github.com/nsgo-dev/weft-app/pkg/agent"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/config"
-	"github.com/nsgo-dev/weft-app/pkg/layout"
-	"github.com/nsgo-dev/weft-app/pkg/osc"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/i18n"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
+	"github.com/yldm-ai/dr-terminal/pkg/agent"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/config"
+	"github.com/yldm-ai/dr-terminal/pkg/layout"
+	"github.com/yldm-ai/dr-terminal/pkg/osc"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // SidebarTab selects the sidebar mode.
@@ -108,7 +108,7 @@ type WindowState struct {
 	Layout    *layout.WindowLayout
 }
 
-// SessionState represents one Weft session containing tabs/windows.
+// SessionState represents one DR Terminal session containing tabs/windows.
 type SessionState struct {
 	SessionID      string
 	Label          string
@@ -136,7 +136,7 @@ type Options struct {
 	EnsureLocalServer func() bool
 }
 
-// Store is the central reactive state store for Weft Terminal.
+// Store is the central reactive state store for DR Terminal.
 type Store struct {
 	cx   *core.Scope
 	opts Options
@@ -146,23 +146,23 @@ type Store struct {
 	unsubEv func()
 
 	// Core reactive signals
-	Rev              *core.Signal[uint64]
-	StatusRev        *core.Signal[uint64]
-	KeymapRev        *core.Signal[uint64]
-	ActiveSessionID  *core.Signal[string]
-	SidebarOpen      *core.Signal[bool]
-	SidebarWidth     *core.Signal[float64]
-	SidebarTab       *core.Signal[SidebarTab]
-	ActivitySort     *core.Signal[ActivitySort]
-	SidebarFilter    *core.Signal[string]
-	PaletteOpen      *core.Signal[bool]
-	SettingsOpen     *core.Signal[bool]
-	SettingsCategory *core.Signal[SettingsCategory]
-	ActiveMode       *core.Signal[string]
-	PendingChord     *core.Signal[[]string]
-	KeyHints         *core.Signal[[]config.KeyHint]
-	ToastMessage     *core.Signal[string]
-	Settings         *core.Signal[Settings]
+	Rev               *core.Signal[uint64]
+	StatusRev         *core.Signal[uint64]
+	KeymapRev         *core.Signal[uint64]
+	ActiveSessionID   *core.Signal[string]
+	SidebarOpen       *core.Signal[bool]
+	SidebarWidth      *core.Signal[float64]
+	SidebarTab        *core.Signal[SidebarTab]
+	ActivitySort      *core.Signal[ActivitySort]
+	SidebarFilter     *core.Signal[string]
+	PaletteOpen       *core.Signal[bool]
+	SettingsOpen      *core.Signal[bool]
+	SettingsCategory  *core.Signal[SettingsCategory]
+	ActiveMode        *core.Signal[string]
+	PendingChord      *core.Signal[[]string]
+	KeyHints          *core.Signal[[]config.KeyHint]
+	ToastMessage      *core.Signal[string]
+	Settings          *core.Signal[Settings]
 	ConnectedHostID   *core.Signal[string]
 	ConnectedHostName *core.Signal[string]
 	ConnectionStatus  *core.Signal[string]
@@ -199,20 +199,20 @@ type Store struct {
 	FocusHistory      []string
 
 	// Config & Keymap engine
-	configMgr         *config.Manager
-	matcher           *config.Matcher
-	persistedHosts    *core.Persisted[[]SavedPairedHost]
-	persistedSnippets *core.Persisted[[]Snippet]
-	persistedSettings *core.Persisted[PersistedSettings]
-	paletteMemo       *core.Memo[theme.ChromePalette]
-	stringsMemo       *core.Memo[i18n.Strings]
-	pairCancel        context.CancelFunc
-	reconnectCancel   context.CancelFunc
-	lastRemoteAddr    string
-	lastRemoteToken   string
-	lastRemoteName    string
-	remoteSyncMu      sync.Mutex
-	remoteSyncPending bool
+	configMgr          *config.Manager
+	matcher            *config.Matcher
+	persistedHosts     *core.Persisted[[]SavedPairedHost]
+	persistedSnippets  *core.Persisted[[]Snippet]
+	persistedSettings  *core.Persisted[PersistedSettings]
+	paletteMemo        *core.Memo[theme.ChromePalette]
+	stringsMemo        *core.Memo[i18n.Strings]
+	pairCancel         context.CancelFunc
+	reconnectCancel    context.CancelFunc
+	lastRemoteAddr     string
+	lastRemoteToken    string
+	lastRemoteName     string
+	remoteSyncMu       sync.Mutex
+	remoteSyncPending  bool
 	inFlightSyncs      atomic.Int32
 	syncEpoch          atomic.Uint64
 	allowRemoteControl atomic.Bool
@@ -226,9 +226,9 @@ type Store struct {
 
 // NewStore initializes a Store bound to cx, booting either ClientBackend or LocalBackend.
 func NewStore(cx *core.Scope, opts Options) *Store {
-	persistedHosts := core.NewPersisted[[]SavedPairedHost](cx, "weft.paired_hosts", nil, core.PersistOptions{Version: 1})
+	persistedHosts := core.NewPersisted[[]SavedPairedHost](cx, "dr.paired_hosts", nil, core.PersistOptions{Version: 1})
 	savedHosts := append([]SavedPairedHost(nil), persistedHosts.GetUntracked()...)
-	persistedSnippets := core.NewPersisted[[]Snippet](cx, "weft.snippets", DefaultSnippets(), core.PersistOptions{Version: 1})
+	persistedSnippets := core.NewPersisted[[]Snippet](cx, "dr.snippets", DefaultSnippets(), core.PersistOptions{Version: 1})
 	savedSnippets := append([]Snippet(nil), persistedSnippets.GetUntracked()...)
 	if len(savedSnippets) == 0 {
 		savedSnippets = DefaultSnippets()
@@ -238,7 +238,7 @@ func NewStore(cx *core.Scope, opts Options) *Store {
 	initSidebarWidth := DefaultSidebarWidth
 	var persistedSettings *core.Persisted[PersistedSettings]
 	if !opts.DemoMode {
-		persistedSettings = core.NewPersisted[PersistedSettings](cx, "weft.settings", DefaultPersistedSettings(), core.PersistOptions{Version: 1})
+		persistedSettings = core.NewPersisted[PersistedSettings](cx, "dr.settings", DefaultPersistedSettings(), core.PersistOptions{Version: 1})
 		initSettings, initSidebarWidth = ApplyPersisted(persistedSettings.GetUntracked())
 	}
 
@@ -315,8 +315,8 @@ func NewStore(cx *core.Scope, opts Options) *Store {
 
 	// Route native OS notification clicks straight to the originating agent pane.
 	cx.OnNotificationPress(func(id string) {
-		if strings.HasPrefix(id, "weft-block:") {
-			blkID := strings.TrimPrefix(id, "weft-block:")
+		if strings.HasPrefix(id, "dr-block:") {
+			blkID := strings.TrimPrefix(id, "dr-block:")
 			s.post(func() {
 				s.FocusBlock(blkID)
 				if !s.isDesktopEnv() {
@@ -351,8 +351,8 @@ func (s *Store) initConfig() {
 	}
 	cfgPath := s.opts.ConfigPath
 	if cfgPath == "" && s.opts.DemoMode {
-		// In demo/test mode, don't read a developer's personal ~/.config/weft/init.lua.
-		cfgPath = filepath.Join(os.TempDir(), "weft-test-nonexistent-init.lua")
+		// In demo/test mode, don't read a developer's personal ~/.config/dr-terminal/init.lua.
+		cfgPath = filepath.Join(os.TempDir(), "dr-test-nonexistent-init.lua")
 	}
 	s.configMgr = config.NewManager(cfgPath, cfgOpts...)
 	snap, err := s.configMgr.Reload()
@@ -393,7 +393,7 @@ func (s *Store) isAppleKeys() bool {
 	return config.DefaultAppleKeys()
 }
 
-// enrichDefaultChords ensures standard Weft prefix chords (ctrl+a ...) and repeat mode
+// enrichDefaultChords ensures standard DR Terminal prefix chords (ctrl+a ...) and repeat mode
 // exist alongside pkg/config defaults when not explicitly overridden by user init.lua.
 func enrichDefaultChords(snap *config.Snapshot, apple bool) *config.Snapshot {
 	cp := snap.Clone()
@@ -1076,7 +1076,9 @@ func (s *Store) handleRemoteEvent(ev protocol.Event) {
 		}
 	case "block.title_changed", "terminal.title":
 		if blk := s.Blocks[ev.BlockID]; blk != nil {
-			var payload struct{ Title string `json:"title"` }
+			var payload struct {
+				Title string `json:"title"`
+			}
 			if err := json.Unmarshal(ev.Data, &payload); err == nil && payload.Title != "" && blk.Title != payload.Title {
 				blk.Title = payload.Title
 				s.bumpStatus()
@@ -1084,7 +1086,9 @@ func (s *Store) handleRemoteEvent(ev protocol.Event) {
 		}
 	case "block.pwd_changed", "terminal.pwd":
 		if blk := s.Blocks[ev.BlockID]; blk != nil {
-			var payload struct{ Pwd string `json:"pwd"` }
+			var payload struct {
+				Pwd string `json:"pwd"`
+			}
 			if err := json.Unmarshal(ev.Data, &payload); err == nil && payload.Pwd != "" && blk.Pwd != payload.Pwd {
 				blk.Pwd = payload.Pwd
 				s.bumpStatus()
@@ -1186,7 +1190,7 @@ func (s *Store) Strings() i18n.Strings {
 	return i18n.Resolve(s.cx, s.Settings.Get().Language)
 }
 
-// IsDark reports whether Weft is currently rendering in dark mode.
+// IsDark reports whether DR Terminal is currently rendering in dark mode.
 func (s *Store) IsDark() bool {
 	scheme := s.Settings.Get().ColorScheme
 	switch scheme {
@@ -1211,7 +1215,7 @@ func (s *Store) ActiveThemeName() string {
 	return st.LightTheme
 }
 
-// Palette returns the memoized theme-tinted Weft chrome palette.
+// Palette returns the memoized theme-tinted DR Terminal chrome palette.
 func (s *Store) Palette() theme.ChromePalette {
 	if s.paletteMemo != nil {
 		return s.paletteMemo.Get()
@@ -1225,7 +1229,7 @@ func (s *Store) Palette() theme.ChromePalette {
 	return theme.Compute(s.cx, dark, name, st.TintWithTheme)
 }
 
-// PassKeys returns all key strokes the terminal view should forward to Weft.
+// PassKeys returns all key strokes the terminal view should forward to DR Terminal.
 func (s *Store) PassKeys() []string {
 	if s.matcher == nil {
 		return nil
@@ -1441,7 +1445,7 @@ func (s *Store) openTerminalForBlock(blk *BlockState) *terminal.Terminal {
 		},
 		OnOutput: func(id string, data []byte) {
 			if !isLocal {
-				// Remote Weft server runs OSCParser + agent.Detector on the true raw PTY stream
+				// Remote DR Terminal server runs OSCParser + agent.Detector on the true raw PTY stream
 				// and pushes authoritative block.status_changed events.
 				return
 			}
@@ -1531,7 +1535,7 @@ func (s *Store) UpdateBlockStatus(blockID string, st protocol.ProgramStatus) {
 					title = blk.Title
 				}
 				if title == "" {
-					title = "Weft"
+					title = "DR Terminal"
 				}
 				body := st.Message
 				if body == "" {
@@ -1560,10 +1564,10 @@ func (s *Store) showOSNotification(blockID, title, body string) {
 		return
 	}
 	if title == "" {
-		title = "Weft"
+		title = "DR Terminal"
 	}
 	_ = s.cx.ShowNotification(core.Notification{
-		ID:    "weft-block:" + blockID,
+		ID:    "dr-block:" + blockID,
 		Title: title,
 		Body:  body,
 	}, nil)

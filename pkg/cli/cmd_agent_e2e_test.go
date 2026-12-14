@@ -9,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/cli"
-	"github.com/nsgo-dev/weft-app/pkg/client"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/server"
+	"github.com/yldm-ai/dr-terminal/pkg/cli"
+	"github.com/yldm-ai/dr-terminal/pkg/client"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/server"
 )
 
 func TestCLIAgentStatusAndStatusRPCLiveServer(t *testing.T) {
 	dir := t.TempDir()
-	sockDir, err := os.MkdirTemp("", "weft-cli-*")
+	sockDir, err := os.MkdirTemp("", "dr-cli-*")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestCLIAgentStatusAndStatusRPCLiveServer(t *testing.T) {
 
 	boot, err := c.Bootstrap(ctx, client.BootstrapParams{
 		CreateIfMissing: true,
-		Command:         []string{"/bin/sh"},
+		Command:         []string{"cmd.exe"},
 	})
 	if err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -68,11 +68,11 @@ func TestCLIAgentStatusAndStatusRPCLiveServer(t *testing.T) {
 	sessID := boot.Session.SessionID
 	blkID := boot.Session.Windows[0].FocusedBlockID
 
-	// Invoke `weft status working --agent claude --progress 75 "Refactoring"` using WEFT_SOCKET + WEFT_BLOCK.
+	// Invoke `dr status working --agent claude --progress 75 "Refactoring"` using DR_SOCKET + DR_BLOCK.
 	envMap := map[string]string{
-		"WEFT_SOCKET":  sock,
-		"WEFT_SESSION": sessID,
-		"WEFT_BLOCK":   blkID,
+		"DR_SOCKET":  sock,
+		"DR_SESSION": sessID,
+		"DR_BLOCK":   blkID,
 	}
 	var stdout, stderr bytes.Buffer
 	app := &cli.App{
@@ -83,7 +83,7 @@ func TestCLIAgentStatusAndStatusRPCLiveServer(t *testing.T) {
 
 	code := app.Run(ctx, []string{"status", "--json", "--agent", "claude", "--progress", "75", "working", "Refactoring"})
 	if code != cli.ExitOK {
-		t.Fatalf("weft status failed code=%d stderr=%s stdout=%s", code, stderr.String(), stdout.String())
+		t.Fatalf("dr status failed code=%d stderr=%s stdout=%s", code, stderr.String(), stdout.String())
 	}
 	var statusResp map[string]any
 	if err := json.Unmarshal(stdout.Bytes(), &statusResp); err != nil {
@@ -93,12 +93,12 @@ func TestCLIAgentStatusAndStatusRPCLiveServer(t *testing.T) {
 		t.Fatalf("expected rpc transport, got %+v", statusResp)
 	}
 
-	// Verify `weft agent status --json` sees the live Claude Code block on the server.
+	// Verify `dr agent status --json` sees the live Claude Code block on the server.
 	stdout.Reset()
 	stderr.Reset()
 	code = app.Run(ctx, []string{"agent", "status", "--json", "--socket", sock})
 	if code != cli.ExitOK {
-		t.Fatalf("weft agent status failed code=%d stderr=%s", code, stderr.String())
+		t.Fatalf("dr agent status failed code=%d stderr=%s", code, stderr.String())
 	}
 	var rows []struct {
 		BlockID string `json:"block_id"`

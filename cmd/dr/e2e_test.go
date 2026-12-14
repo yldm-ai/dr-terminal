@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/cli"
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
-	"github.com/nsgo-dev/weft-app/pkg/server"
+	"github.com/yldm-ai/dr-terminal/pkg/cli"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/server"
 )
 
 func runCLI(t *testing.T, ctx context.Context, envMap map[string]string, args ...string) (int, string, string) {
@@ -50,7 +50,7 @@ func TestCLIEndToEndWithRealPTY(t *testing.T) {
 	cfgPath := filepath.Join(tmp, "init.lua")
 	hostsPath := filepath.Join(tmp, "hosts.list")
 
-	if err := os.WriteFile(cfgPath, []byte(`weft.bind("ctrl+a c", "tab.create")`+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(cfgPath, []byte(`dr.bind("ctrl+a c", "tab.create")`+"\n"), 0o600); err != nil {
 		t.Fatalf("write init.lua: %v", err)
 	}
 
@@ -73,12 +73,12 @@ func TestCLIEndToEndWithRealPTY(t *testing.T) {
 	})
 
 	env := map[string]string{
-		"WEFT_SOCKET":     sock,
-		"WEFT_CONFIG":     cfgPath,
-		"WEFT_HOSTS_FILE": hostsPath,
-		"WEFT_SESSION":    "",
-		"WEFT_WINDOW":     "",
-		"WEFT_BLOCK":      "",
+		"DR_SOCKET":     sock,
+		"DR_CONFIG":     cfgPath,
+		"DR_HOSTS_FILE": hostsPath,
+		"DR_SESSION":    "",
+		"DR_WINDOW":     "",
+		"DR_BLOCK":      "",
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -88,13 +88,13 @@ func TestCLIEndToEndWithRealPTY(t *testing.T) {
 		full := append([]string{"--socket", sock, "--no-autostart"}, args...)
 		code, out, errOut := runCLI(t, ctx, env, full...)
 		if code != 0 {
-			t.Fatalf("weft %v failed (exit %d): stdout=%q stderr=%q", args, code, out, errOut)
+			t.Fatalf("dr %v failed (exit %d): stdout=%q stderr=%q", args, code, out, errOut)
 		}
 		return out
 	}
 
 	// 1. new + ls
-	newOut := mustRun("--json", "new", "work", "--", "/bin/sh")
+	newOut := mustRun("--json", "new", "work", "--", "cmd.exe")
 	var sess protocol.SessionView
 	if err := json.Unmarshal([]byte(newOut), &sess); err != nil || sess.Label != "work" {
 		t.Fatalf("new --json output: %s err=%v", newOut, err)
@@ -108,20 +108,20 @@ func TestCLIEndToEndWithRealPTY(t *testing.T) {
 	}
 
 	// 2. run --wait (exit 0 and non-zero)
-	runOK := mustRun("--json", "run", "--wait", "-s", sess.SessionID, "--", "/bin/sh", "-c", "exit 0")
+	runOK := mustRun("--json", "run", "--wait", "-s", sess.SessionID, "--", "cmd.exe", "/c", "exit 0")
 	if !strings.Contains(runOK, `"exit_code": 0`) {
 		t.Fatalf("run --wait exit 0: %s", runOK)
 	}
-	failCode, _, _ := runCLI(t, ctx, env, "--socket", sock, "--no-autostart", "run", "--wait", "-s", sess.SessionID, "--", "/bin/sh", "-c", "exit 7")
+	failCode, _, _ := runCLI(t, ctx, env, "--socket", sock, "--no-autostart", "run", "--wait", "-s", sess.SessionID, "--", "cmd.exe", "/c", "exit 7")
 	if failCode != 7 {
-		t.Fatalf("expected weft run --wait exit code 7, got %d", failCode)
+		t.Fatalf("expected dr run --wait exit code 7, got %d", failCode)
 	}
 
 	// Focus back to first window.
 	mustRun("window", "focus", "-s", sess.SessionID, sess.Windows[0].WindowID)
 
 	// 3. split + send + send-key + capture
-	splitOut := mustRun("--json", "split", "-s", sess.SessionID, "-b", firstBlk, "--split=right", "--", "/bin/sh")
+	splitOut := mustRun("--json", "split", "-s", sess.SessionID, "-b", firstBlk, "--split=right", "--", "cmd.exe")
 	var secondBlk protocol.BlockView
 	if err := json.Unmarshal([]byte(splitOut), &secondBlk); err != nil || secondBlk.BlockID == "" {
 		t.Fatalf("split --json: %s err=%v", splitOut, err)
@@ -158,7 +158,7 @@ func TestCLIEndToEndWithRealPTY(t *testing.T) {
 	mustRun("swap", "-s", sess.SessionID, firstBlk, secondBlk.BlockID)
 
 	// Create a third block and float it, then close and undo-close!
-	thirdOut := mustRun("--json", "split", "-s", sess.SessionID, "-b", firstBlk, "--split=below", "--", "/bin/sh")
+	thirdOut := mustRun("--json", "split", "-s", sess.SessionID, "-b", firstBlk, "--split=below", "--", "cmd.exe")
 	var thirdBlk protocol.BlockView
 	if err := json.Unmarshal([]byte(thirdOut), &thirdBlk); err != nil {
 		t.Fatalf("split third: %s err=%v", thirdOut, err)
@@ -196,20 +196,20 @@ func TestCLIEndToEndWithRealPTY(t *testing.T) {
 	mustRun("hosts", "add", "localtest", "unix://"+sock)
 
 	localFile := filepath.Join(tmp, "hello.txt")
-	if err := os.WriteFile(localFile, []byte("weft-cp-payload-12345\n"), 0o644); err != nil {
+	if err := os.WriteFile(localFile, []byte("dr-cp-payload-12345\n"), 0o644); err != nil {
 		t.Fatalf("write localFile: %v", err)
 	}
 	remoteFile := filepath.Join(tmp, "remote-hello.txt")
 	mustRun("cp", localFile, "localtest:"+remoteFile)
 	uploadedBytes, err := os.ReadFile(remoteFile)
-	if err != nil || string(uploadedBytes) != "weft-cp-payload-12345\n" {
+	if err != nil || string(uploadedBytes) != "dr-cp-payload-12345\n" {
 		t.Fatalf("uploaded file mismatch: %q err=%v", string(uploadedBytes), err)
 	}
 
 	downloadedFile := filepath.Join(tmp, "downloaded-hello.txt")
 	mustRun("cp", "localtest:"+remoteFile, downloadedFile)
 	dlBytes, err := os.ReadFile(downloadedFile)
-	if err != nil || string(dlBytes) != "weft-cp-payload-12345\n" {
+	if err != nil || string(dlBytes) != "dr-cp-payload-12345\n" {
 		t.Fatalf("downloaded file mismatch: %q err=%v", string(dlBytes), err)
 	}
 
@@ -291,7 +291,7 @@ func TestCLIEndToEndWithRealPTY(t *testing.T) {
 	}
 
 	// 8. config reload + keymap
-	if err := os.WriteFile(cfgPath, []byte(`weft.bind("ctrl+a n", "tab.next")`+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(cfgPath, []byte(`dr.bind("ctrl+a n", "tab.next")`+"\n"), 0o600); err != nil {
 		t.Fatalf("update init.lua: %v", err)
 	}
 	reloadOut := mustRun("config", "reload")

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nsgo-dev/weft-app/pkg/protocol"
+	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
 
 // GitInfo holds lightweight repository context for a working directory.
@@ -183,10 +183,10 @@ type processEntry struct {
 
 // ListeningPortsForTrees returns TCP listening ports owned strictly by the process
 // trees rooted at rootToBlock (rootPID -> blockID). When fallbackParentPID > 0, strict
-// descendants of fallbackParentPID (excluding fallbackParentPID itself, e.g. the Weft
+// descendants of fallbackParentPID (excluding fallbackParentPID itself, e.g. the DR Terminal
 // server process and its own RPC/WS listener) are also inspected so non-shell PTY
 // commands that do not emit shell-integration OSC 7502 still have their listening ports
-// discovered and attributed via WEFT_BLOCK.
+// discovered and attributed via DR_BLOCK.
 func ListeningPortsForTrees(rootToBlock map[int]string, fallbackParentPID int) []protocol.PortInfo {
 	if runtime.GOOS == "ios" || runtime.GOOS == "android" || runtime.GOOS == "js" || runtime.GOOS == "windows" {
 		return nil
@@ -249,7 +249,7 @@ func ListeningPortsForTrees(rootToBlock map[int]string, fallbackParentPID int) [
 				addTree(child, envBlocks[child])
 			}
 		}
-		// Never include fallbackParentPID itself (e.g. Weft server's own WS/TCP port).
+		// Never include fallbackParentPID itself (e.g. DR Terminal server's own WS/TCP port).
 		delete(targetSet, fallbackParentPID)
 		delete(pidToBlock, fallbackParentPID)
 	}
@@ -321,7 +321,7 @@ func ListeningPortsForPIDs(pids []int) []protocol.PortInfo {
 	}
 }
 
-// BlockPIDsFromEnv maps WEFT_BLOCK=<blockID> -> PID for direct children of parentPID.
+// BlockPIDsFromEnv maps DR_BLOCK=<blockID> -> PID for direct children of parentPID.
 // Workaround until NSGo exposes base/terminal.Terminal.Pid() (https://github.com/nsgo-dev/nsgo/issues/3559).
 func BlockPIDsFromEnv(parentPID int) map[string]int {
 	if parentPID <= 0 || runtime.GOOS == "ios" || runtime.GOOS == "android" || runtime.GOOS == "js" || runtime.GOOS == "windows" {
@@ -486,8 +486,8 @@ func blockIDsFromEnvForPIDs(pids []int) map[int]string {
 				continue
 			}
 			for _, entry := range bytes.Split(raw, []byte{0}) {
-				if bytes.HasPrefix(entry, []byte("WEFT_BLOCK=")) {
-					if v := strings.TrimSpace(string(entry[len("WEFT_BLOCK="):])); v != "" {
+				if bytes.HasPrefix(entry, []byte("DR_BLOCK=")) {
+					if v := strings.TrimSpace(string(entry[len("DR_BLOCK="):])); v != "" {
 						out[pid] = v
 					}
 					break
@@ -520,7 +520,7 @@ func blockIDsFromEnvForPIDs(pids []int) map[int]string {
 			if err != nil || pid <= 0 {
 				continue
 			}
-			const marker = "WEFT_BLOCK="
+			const marker = "DR_BLOCK="
 			if idx := strings.Index(rest, marker); idx >= 0 {
 				val := rest[idx+len(marker):]
 				if sp := strings.IndexAny(val, " \t\r\n"); sp >= 0 {

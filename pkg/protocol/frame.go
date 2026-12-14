@@ -8,10 +8,10 @@ import (
 	"io"
 )
 
-// Stream subprotocol identifiers for Weft binary streams.
+// Stream subprotocol identifiers for DR Terminal binary streams.
 const (
-	ProtocolTerminalMirrorV1 = "weft.terminal.mirror.v1"
-	ProtocolDataBytesV1      = "weft.data.bytes.v1"
+	ProtocolTerminalMirrorV1 = "dr.terminal.mirror.v1"
+	ProtocolDataBytesV1      = "dr.data.bytes.v1"
 )
 
 // Binary stream frame types.
