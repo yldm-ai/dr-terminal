@@ -1,19 +1,19 @@
 ---
 title: AI Agent Integration & OSC 7501
-description: Zero-config live detection for 8 AI coding agents, multi-signal status fusion, OSC 26/99/7501/7577, Prompt Queue, Notification Ring, multi-agent inbox, and automatic shell integration.
+description: Zero-config live detection for 8 AI coding agents, multi-signal status fusion, OSC 26/99/7501/7577, Prompt Queue, Notification Ring, multi-agent inbox, and shell integration.
 ---
 
-Modern development routinely runs multiple AI coding agents across parallel panes. Weft builds agent observability, approval controls, and deterministic CLI orchestration directly into the terminal server (`pkg/agent`, `pkg/osc`, `pkg/server`).
+Modern development routinely runs multiple AI coding agents across parallel panes. DR Terminal builds agent observability, approval controls, and deterministic CLI orchestration directly into the terminal server (`pkg/agent`, `pkg/osc`, `pkg/server`).
 
 ## Zero-Config Live Detection for 8 Coding Agents
 
-Out of the box—without installing plugins or hooks—Weft's built-in detector (`pkg/agent`) tracks live agent activity across every pane and surfaces `Working`, `Blocked`, `Done`, `Error`, and `Idle` states in the desktop sidebar, pane headers, tab indicators, mobile Sessions list, and `weft agent status`.
+Out of the box—without installing plugins or hooks—DR Terminal's built-in detector (`pkg/agent`) tracks live agent activity across every pane and surfaces `Working`, `Blocked`, `Done`, `Error`, and `Idle` states in the sidebar, pane headers, tab indicators, and `dr agent status`.
 
 | Agent | Identifier | Detected Commands | Mode |
 | --- | --- | --- | --- |
-| **Claude Code** | `claude` | `claude`, `claude-code` | Zero-config + native hooks (`~/.claude/settings.json`) |
-| **Codex** | `codex` | `codex` | Zero-config + native hooks (`~/.codex/config.toml`) |
-| **Gemini CLI** | `gemini` | `gemini`, `gemini-cli` | Zero-config + native hooks (`~/.gemini/settings.json`) |
+| **Claude Code** | `claude` | `claude`, `claude-code` | Zero-config + native hooks (`%USERPROFILE%\.claude\settings.json`) |
+| **Codex** | `codex` | `codex` | Zero-config + native hooks (`%USERPROFILE%\.codex\config.toml`) |
+| **Gemini CLI** | `gemini` | `gemini`, `gemini-cli` | Zero-config + native hooks (`%USERPROFILE%\.gemini\settings.json`) |
 | **OpenCode** | `opencode` | `opencode` | Zero-config |
 | **Aider** | `aider` | `aider` | Zero-config |
 | **Goose** | `goose` | `goose` | Zero-config |
@@ -24,115 +24,115 @@ Out of the box—without installing plugins or hooks—Weft's built-in detector 
 
 `pkg/agent.Detector` fuses multiple terminal signals into a single debounced `ProgramStatus` stream, prioritized from highest to lowest authority:
 
-1. **Explicit OSC 7501, OSC 26 (Terminal Agent Protocol) & Hooks** (`weft status`, native agent hooks, raw OSC 7501, or OSC 26) — authoritative, with a 15-second grace window so noisy PTY output cannot overwrite explicit state transitions.
+1. **Explicit OSC 7501, OSC 26 (Terminal Agent Protocol) & Hooks** (`dr status`, native agent hooks, raw OSC 7501, or OSC 26) — authoritative, with a 15-second grace window so noisy PTY output cannot overwrite explicit state transitions.
 2. **OSC 9;4 Native Progress** — ConEmu/Ghostty progress sequences emitted natively by modern CLIs and agents (5-second grace window).
 3. **OSC 9 / OSC 99 / OSC 777 Notifications** — desktop notification titles and bodies (including multi-chunk and base64 Kitty OSC 99 notifications) classified into `blocked` (permission/approval prompts), `error`, or `done`.
 4. **OSC 0/2 Window Titles & Spinners** — Braille and star spinner runes indicate `working`; steady completion markers (such as `✳`) transition to `done`; reclaiming a shell title returns to `idle`.
-5. **OSC 133 Command Marks** — semantic prompt/command boundaries (`A`/`B`/`C`/`D`) injected automatically by Weft's shell integration track command execution and exit codes.
+5. **OSC 133 Command Marks** — semantic prompt/command boundaries (`A`/`B`/`C`/`D`) track command execution and exit codes when the shell emits them (see Shell Integration below).
 6. **PTY Output Classification** — streaming ANSI-stripped output analysis detects agent banners, interactive approval prompts, failures, and completion cues.
 
-## Native Agent Hooks & One-Tap Approval
+## Native Agent Hooks & One-Click Approval
 
-For instant, zero-latency transitions on **Claude Code**, **Codex**, and **Gemini CLI**, install Weft's native hooks either from the CLI or in one click from the desktop app.
+For instant, zero-latency transitions on **Claude Code**, **Codex**, and **Gemini CLI**, install DR Terminal's native hooks either from the CLI or in one click from the app.
 
-### Desktop Settings → Agents
+### Settings → Agents
 
-Open **Settings → Agents** in the Weft desktop app to view all 8 supported agents, inspect hook status, and click **Install** (or **Install All**) to idempotently merge Weft status hooks into `~/.claude/settings.json`, `~/.codex/config.toml`, and `~/.gemini/settings.json` without touching your existing hooks.
+Open **Settings → Agents** in the DR Terminal app to view all 8 supported agents, inspect hook status, and click **Install** (or **Install All**) to idempotently merge DR Terminal status hooks into `%USERPROFILE%\.claude\settings.json`, `%USERPROFILE%\.codex\config.toml`, and `%USERPROFILE%\.gemini\settings.json` without touching your existing hooks.
 
 ### CLI Hook & Agent Commands
 
 ```bash
 # List all 8 supported coding agents and their detection modes
-weft agent list
+dr agent list
 
 # Show currently active coding agents across all sessions
-weft agent status
-weft agent status --json
+dr agent status
+dr agent status --json
 
 # Preview, install, verify, or remove native hooks
-weft agent hooks print claude
-weft agent hooks install all
-weft agent hooks status
-weft agent hooks doctor all
-weft agent hooks uninstall gemini
+dr agent hooks print claude
+dr agent hooks install all
+dr agent hooks status
+dr agent hooks doctor all
+dr agent hooks uninstall gemini
 ```
 
-`weft agent hooks install` and `uninstall` also support `--dry-run`, `--path <file>`, and `--bin <weft-path>`.
+`dr agent hooks install` and `uninstall` also support `--dry-run`, `--path <file>`, and `--bin <dr-path>`.
 
-### One-Tap Approve / Deny Controls
+### One-Click Approve / Deny Controls
 
-Whenever a pane enters the `blocked` state (for example, waiting on a tool permission or command approval prompt):
-
-- **Desktop**: The pane header renders inline **Approve (`y`)** and **Deny (`n`)** buttons right next to the status badge.
-- **Mobile**: A dedicated **Approval Quick-Reply bar** appears above the terminal with one-tap **Approve (`y↵`)**, **Deny (`n↵`)**, **Enter (`↵`)**, **Esc**, and **Ctrl+C** actions.
+Whenever a pane enters the `blocked` state (for example, waiting on a tool permission or command approval prompt), the pane header renders inline **Approve (`y`)** and **Deny (`n`)** buttons right next to the status badge.
 
 ## Attention Management: Notification Ring & Jump to Next Unread
 
-When running agents across multiple sessions and tabs, Weft highlights panes that need attention without interrupting your current focus:
+When running agents across multiple sessions and tabs, DR Terminal highlights panes that need attention without interrupting your current focus:
 
 - **Notification Ring**: Any `blocked` pane renders a full-perimeter alert border ring, and any unfocused `unread` pane (from a completion, error, or desktop notification) renders an accent border ring. Unread and blocked panes stay undimmed even when `inactive_pane_dimming` is enabled.
-- **Jump to Next Unread Agent (`Cmd+Shift+U` / `Ctrl+Shift+U`)**: Press `Cmd+Shift+U` on macOS or `Ctrl+Shift+U` on Linux/Windows (`shift+mod+u`, action `client.unread.next`) to jump across sessions and tabs to the highest-priority pane needing attention (`blocked` → unread `error` → `unread` → `error`). Also available in the Command Palette, Menu Bar Tray menu, and Mobile Tools strip.
+- **Jump to Next Unread Agent (`Ctrl+Shift+U`)**: Press `Ctrl+Shift+U` (`shift+mod+u`, action `client.unread.next`) to jump across sessions and tabs to the highest-priority pane needing attention (`blocked` → unread `error` → `unread` → `error`). Also available in the Command Palette and the system tray icon menu.
 
-## Prompt Queue (`weft send --submit` / `--submit-now`)
+## Prompt Queue (`dr send --submit` / `--submit-now`)
 
-Every terminal pane maintains a server-side FIFO **Prompt Queue** (`weft.terminal.queue_prompt`, plus `weft.terminal.queue_list` and `weft.terminal.queue_clear`) so you or an orchestrator can queue follow-up prompts safely while an agent is mid-turn:
+Every terminal pane maintains a server-side FIFO **Prompt Queue** (`dr.terminal.queue_prompt`, plus `dr.terminal.queue_list` and `dr.terminal.queue_clear`) so you or an orchestrator can queue follow-up prompts safely while an agent is mid-turn:
 
-- **`weft send --submit`**: Dispatches immediately if the pane is `idle`. If the pane is `working` or `blocked`, the prompt is appended to the pane's FIFO queue (showing a `Queued: N` badge in the pane header) and automatically flushed as soon as the turn finishes (`done` or `idle`).
-- **`weft send --submit-now`**: Forces immediate submission even while `working`, **but refuses with a conflict error while the pane is `blocked`** so a queued prompt can never accidentally answer an approval dialog.
+- **`dr send --submit`**: Dispatches immediately if the pane is `idle`. If the pane is `working` or `blocked`, the prompt is appended to the pane's FIFO queue (showing a `Queued: N` badge in the pane header) and automatically flushed as soon as the turn finishes (`done` or `idle`).
+- **`dr send --submit-now`**: Forces immediate submission even while `working`, **but refuses with a conflict error while the pane is `blocked`** so a queued prompt can never accidentally answer an approval dialog.
 
 ```bash
 # Queue a follow-up prompt that auto-flushes when the current agent turn completes
-weft send -b blk_01j9 --submit "Add regression tests for the new parser"
+dr send -b blk_01j9 --submit "Add regression tests for the new parser"
 
 # Force immediate send while working (still blocked-safe when awaiting approval)
-weft send -b blk_01j9 --submit-now "Pause and print current diff summary"
+dr send -b blk_01j9 --submit-now "Pause and print current diff summary"
 ```
 
-## Multi-Agent Inbox (`weft agent message` & `weft agent inbox`)
+## Multi-Agent Inbox (`dr agent message` & `dr agent inbox`)
 
-Agents running in separate panes can exchange structured messages through the Weft server's per-block inbox (retaining up to 128 messages per block and emitting `agent.message` events):
+Agents running in separate panes can exchange structured messages through the DR Terminal server's per-block inbox (retaining up to 128 messages per block and emitting `agent.message` events):
 
 ```bash
 # Send a message to another agent pane's inbox
-weft agent message blk_01ja --from reviewer "Found a race in pkg/server/rpc.go"
+dr agent message blk_01ja --from reviewer "Found a race in pkg/server/rpc.go"
 
 # Deliver to inbox and also enqueue directly into the target pane's Prompt Queue
-weft agent message blk_01ja --from reviewer --submit "Fix the race in rpc.go and re-run tests"
+dr agent message blk_01ja --from reviewer --submit "Fix the race in rpc.go and re-run tests"
 
 # Read unread messages for a pane and mark them read
-weft agent inbox --block blk_01ja --unread --mark-read
-weft agent inbox --json
+dr agent inbox --block blk_01ja --unread --mark-read
+dr agent inbox --json
 ```
 
-## Automatic Shell Integration (OSC 133 + OSC 7)
+## Shell Integration (OSC 133 + OSC 7)
 
-On macOS and Linux, Weft automatically injects lightweight shell integration (`pkg/shellint`) for interactive **zsh**, **bash**, and **fish** shells without modifying your dotfiles (`~/.zshrc`, `~/.bashrc`, or `ZDOTDIR`):
+DR Terminal does not inject shell integration on Windows. The built-in injector (`pkg/shellint`) only supports **zsh**, **bash**, and **fish**, and it is skipped on Windows, so PowerShell, cmd, Git Bash, and WSL panes do not get automatic marks. There is no PowerShell integration.
 
-- Emits **OSC 133** semantic prompt and command marks (`A`, `B`, `C` with command line, and `D` with exact exit code) to power accurate `working`/`idle` detection and command boundaries.
-- Emits **OSC 7** live working-directory updates on every prompt so pane headers, sidebar Git branch badges, and new splits inherit your real CWD.
-- Verified via `weft config doctor`. To opt out for a session or globally, set `WEFT_SHELL_INTEGRATION=0` (also accepts `false`, `off`, or `no`).
+`pkg/osc` still reads these sequences when a shell or prompt emits them itself:
 
-## Reporting Status Manually (`weft status`)
+- **OSC 133** semantic prompt and command marks (`A`, `B`, `C` with command line, and `D` with exact exit code) improve `working`/`idle` detection and command boundaries.
+- **OSC 7** working-directory updates let pane headers, sidebar Git branch badges, and new splits follow your real CWD.
 
-Custom scripts, CI tasks, and agent hooks can report status with `weft status`. When `WEFT_SOCKET` and `WEFT_BLOCK` are present in the environment, it updates the block directly via server RPC; otherwise (or with `--osc`) it writes an OSC 7501 sequence to the terminal.
+Without them, DR Terminal falls back to the other signals listed above (titles, notifications, hooks, and output classification).
+
+## Reporting Status Manually (`dr status`)
+
+Custom scripts, CI tasks, and agent hooks can report status with `dr status`. When `DR_SOCKET` and `DR_BLOCK` are present in the environment, it updates the block directly via server RPC; otherwise (or with `--osc`) it writes an OSC 7501 sequence to the terminal.
 
 ```bash
 # Mark current pane as working with optional agent name and progress
-weft status working "Running integration tests" --agent claude --progress 40
+dr status working "Running integration tests" --agent claude --progress 40
 
 # Request user approval
-weft status blocked "Approve schema migration?" --agent codex
+dr status blocked "Approve schema migration?" --agent codex
 
 # Mark completion or failure
-weft status done "All 42 tests passed"
-weft status error "Migration failed"
+dr status done "All 42 tests passed"
+dr status error "Migration failed"
 
 # Clear status back to idle
-weft status idle
-weft status clear
+dr status idle
+dr status clear
 
 # Always emit raw OSC 7501 to stdout
-weft status working "Building..." --osc
+dr status working "Building..." --osc
 ```
 
 ## OSC 7501, OSC 26, OSC 99 & OSC 7577 Wire Protocols
@@ -143,7 +143,7 @@ weft status working "Building..." --osc
 | --- | --- | --- |
 | `idle` | Waiting at a prompt with no active work | Neutral dot |
 | `working` | Agent or build tool is actively executing a task | Amber dot |
-| `blocked` | Agent needs user confirmation, input, or approval | Alert badge + Notification Ring + one-tap Approve/Deny |
+| `blocked` | Agent needs user confirmation, input, or approval | Alert badge + Notification Ring + one-click Approve/Deny |
 | `error` | Task failed or encountered an error | Red indicator |
 | `done` | Task finished cleanly and is ready for review | Green dot |
 
@@ -152,7 +152,7 @@ weft status working "Building..." --osc
 `pkg/osc` accepts JSON, shorthand state-first, or key-value payloads terminated with BEL (`\x07`) or ST (`\x1b\\`):
 
 ```bash
-# JSON payload (emitted by `weft status --osc`)
+# JSON payload (emitted by `dr status --osc`)
 printf '\033]7501;{"state":"working","id":"claude","message":"Running tests"}\007'
 
 # Key-value format
@@ -165,7 +165,7 @@ printf '\033]7501;clear\007'
 
 ### OSC 26: Terminal Agent Protocol
 
-Weft parses **OSC 26** key-value status reports (`agent`/`name`, `state`, `session`/`session_id`, `message`, `progress`) and maps states into Weft's `ProgramStatus` (`processing`/`working` → `working`, `awaiting`/`blocked`/`approval` → `blocked`, `done`/`completed` → `done`, `error`/`failed` → `error`, `idle`/`ready` → `idle`):
+DR Terminal parses **OSC 26** key-value status reports (`agent`/`name`, `state`, `session`/`session_id`, `message`, `progress`) and maps states into DR Terminal's `ProgramStatus` (`processing`/`working` → `working`, `awaiting`/`blocked`/`approval` → `blocked`, `done`/`completed` → `done`, `error`/`failed` → `error`, `idle`/`ready` → `idle`):
 
 ```bash
 printf '\033]26;agent=claude;state=processing;message=Running tests;progress=50\007'
@@ -174,7 +174,7 @@ printf '\033]26;agent=claude;state=awaiting;message=Approve file write\007'
 
 ### OSC 99: Kitty Desktop Notifications
 
-Weft parses **OSC 99** Kitty Desktop Notifications (`i=<id>`, `d=<0|1>` multi-chunk done flag, `p=<title|body>`, `e=<0|1>` base64 decoding) alongside OSC 9 and OSC 777:
+DR Terminal parses **OSC 99** Kitty Desktop Notifications (`i=<id>`, `d=<0|1>` multi-chunk done flag, `p=<title|body>`, `e=<0|1>` base64 decoding) alongside OSC 9 and OSC 777:
 
 ```bash
 # Single-chunk title notification
@@ -191,26 +191,26 @@ Alongside OSC 7501, OSC 26, and OSC 99, `pkg/osc` parses **OSC 0/2** (titles), *
 
 ### OSC 7577: Agent Resume Records
 
-Programs with resumable conversation IDs can emit **OSC 7577** so Weft attaches structured resume metadata to the block:
+Programs with resumable conversation IDs can emit **OSC 7577** so DR Terminal attaches structured resume metadata to the block:
 
 ```bash
-printf '\033]7577;tool=claude;session_id=ses_01j9abc;cwd=/Users/dev/project\007'
+printf '\033]7577;tool=claude;session_id=ses_01j9abc;cwd=C:/src/project\007'
 ```
 
-Inspect saved resume metadata via `weft block inspect <id> --json`.
+Inspect saved resume metadata via `dr block inspect <id> --json`.
 
 ## Orchestrating Agents with the CLI
 
-Every Weft block injects `WEFT_SESSION`, `WEFT_WINDOW`, `WEFT_BLOCK`, `WEFT_SOCKET`, and `WEFT_SERVER` into its child environment so scripts and agents can inspect their own context with `weft whoami --json`.
+Every DR Terminal block injects `DR_SESSION`, `DR_WINDOW`, `DR_BLOCK`, `DR_SOCKET`, and `DR_SERVER` into its child environment so scripts and agents can inspect their own context with `dr whoami --json`.
 
 ### Run and Wait Deterministically
 
 ```bash
 # Run a command in a new window/block and wait for exit status
-weft run --wait --dir ~/project -- go test -race ./pkg/...
+dr run --wait --dir ~/project -- go test -race ./pkg/...
 
 # Or wait for a status transition on an existing agent pane
-weft wait "$PANE" --status done,blocked,error --timeout 10m
+dr wait "$PANE" --status done,blocked,error --timeout 10m
 ```
 
 ### Capture Clean Terminal Output
@@ -218,17 +218,17 @@ weft wait "$PANE" --status done,blocked,error --timeout 10m
 Read the rendered terminal screen directly from the server's `libghostty-vt` mirror without raw ANSI noise (unless `--ansi` is passed):
 
 ```bash
-weft capture blk_01j9 --lines 80
-weft capture blk_01j9 --scrollback --json
+dr capture blk_01j9 --lines 80
+dr capture blk_01j9 --scrollback --json
 ```
 
-### Subscribe to Live Agent Events (`weft events`)
+### Subscribe to Live Agent Events (`dr events`)
 
 Stream real-time NDJSON events to build dashboards, notification relays, or multi-agent supervisors:
 
 ```bash
-weft events --type block.status_changed --json
-weft events --type block.status_changed,block.resume_recorded,block.notification --json
+dr events --type block.status_changed --json
+dr events --type block.status_changed,block.resume_recorded,block.notification --json
 ```
 
 Example `block.status_changed` event payload:
@@ -249,17 +249,17 @@ Example `block.status_changed` event payload:
 }
 ```
 
-## Installing the Agent Skill (`weft skill`)
+## Installing the Agent Skill (`dr skill`)
 
-Weft ships with a built-in skill stub that teaches AI coding agents how to discover sessions, open split panes, inspect buffers, and control connected Weft apps safely:
+DR Terminal ships with a built-in skill stub that teaches AI coding agents how to discover sessions, open split panes, inspect buffers, and control connected DR Terminal apps safely:
 
 ```bash
-# Install the Weft skill stub (~/.agents/skills/weft/SKILL.md)
-weft skill setup
+# Install the DR Terminal skill stub (~/.agents/skills/dr-terminal/SKILL.md)
+dr skill setup
 
 # Inspect the full CLI guide printed to agents
-weft skill show
+dr skill show
 
 # Remove the installed skill stub
-weft skill remove
+dr skill remove
 ```

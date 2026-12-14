@@ -1,136 +1,117 @@
 ---
 title: Quick Start
-description: Install Weft, start the persistent server daemon, launch the native GUI app, and create your first multiplexed session.
+description: Build DR Terminal on Windows, start the persistent server daemon, launch the native GUI app, and create your first multiplexed session.
 ---
 
-Get Weft running on macOS, Linux, Windows, iOS, Android, or Web/WASM in a few minutes.
+Get DR Terminal running on Windows (x64 or arm64) in a few minutes.
 
 ## Prerequisites
 
-- **Go 1.24+** (pure Go—no C compiler or `CGO_ENABLED=1` required)
-- **NSGo toolchain** (`go tool nsgo`, automatically resolved via `go.mod`)
+- **Windows** on x64 or arm64
+- **[Go](https://go.dev/dl/)** (see `go.mod` for the version). DR Terminal is pure Go, so no C compiler or `CGO_ENABLED=1` is required.
 
-## Install the CLI & Server
+## Build the App & CLI
 
-Clone the repository and build the unified `weft` CLI and persistent server binary:
+Clone the repository and build with the build script:
 
-```bash
-git clone https://github.com/nsgo-dev/weft-app.git
-cd weft-app
+```powershell
+git clone https://github.com/yldm-ai/dr-terminal.git
+cd dr-terminal
 
-# Build the CLI & headless server binary (pure Go, zero cgo)
-CGO_ENABLED=0 go build -o ./bin/weft ./cmd/weft
-
-# Optionally install to your PATH
-go install ./cmd/weft
+.\scripts\build.ps1          # builds dist\dr-terminal.exe (the app) and dist\dr.exe (the CLI)
+.\scripts\build.ps1 -Run     # builds, then starts the app on its own
+.\scripts\build.ps1 -Test    # vet and tests
 ```
 
-Verify the installation:
+Or build the CLI directly with Go:
 
-```bash
-weft version
+```powershell
+go build -o dist\dr.exe ./cmd/dr
+```
+
+Put `dist` on your `PATH` (or copy `dr.exe` somewhere that is), then verify:
+
+```powershell
+dr version
 ```
 
 ## Start the Persistent Server
 
-Start the background Weft daemon. On macOS and Linux, the server listens on a user-scoped Unix domain socket by default (and can also expose TCP or WebSocket endpoints):
+Start the background DR Terminal daemon. By default the server listens on a per-user local socket at `%LocalAppData%\dr-terminal\server.sock` (and can also expose TCP or WebSocket endpoints):
 
-```bash
+```powershell
 # Start the local daemon in the background
-weft server start
+dr server start
 
 # Check daemon health, PID, and socket path
-weft server status
+dr server status
 ```
 
 :::note[Custom Socket & Isolated Instances]
-Use `--socket /path/to/weft.sock` or set `WEFT_SOCKET` when running isolated development or test servers so you never collide with your live personal sessions.
+Use `--socket C:\path\to\dr.sock` or set `DR_SOCKET` when running isolated development or test servers so you never collide with your live personal sessions.
 :::
 
 ### Exposing WebSocket or Connecting over SSH
 
-To allow mobile (`iOS` / `Android`) or Web/WASM clients to attach over WebSocket (the desktop GUI embeds a WebSocket listener on port **`7502`** by default):
+To let remote clients attach over WebSocket (a server started by the app listens on port **`7502`** by default):
 
-```bash
-# Start a headless server listening on Unix socket + WebSocket (default port 7502)
-weft server run \
-  --socket ~/.local/share/weft/server.sock \
-  --ws 0.0.0.0:7502
+```powershell
+# Run a headless server on the local socket + WebSocket (port 7502)
+dr server run --socket "$env:LOCALAPPDATA\dr-terminal\server.sock" --ws 0.0.0.0:7502
 ```
 
-On desktop, you can also attach to remote Linux/macOS hosts over SSH without exposing extra ports—`weft --server ssh://user@hostname` (or `WEFT_SERVER=ssh://user@hostname`) bridges traffic through your local OpenSSH client via `ssh -T user@hostname weft server stdio`.
+You can also attach to a DR Terminal server on another machine over SSH without exposing extra ports—`dr --server ssh://user@hostname` (or `DR_SERVER=ssh://user@hostname`) bridges traffic through your local OpenSSH client via `ssh -T user@hostname dr server stdio`.
 
 ## Create Your First Session
 
 Use the CLI to create a session, split a pane, and inspect active workspaces:
 
-```bash
+```powershell
 # Create a new session rooted in your current project
-weft new --name dev --cwd .
+dr new --name dev --cwd .
 
 # Split the active pane to the right
-weft split --split=right
+dr split --split=right
 
 # List all sessions
-weft ls
+dr ls
 ```
+
+New panes start `pwsh.exe` if it is installed, then fall back to `powershell.exe`, `%COMSPEC%`, and `cmd.exe`. To run Git Bash, WSL, or any other program instead, pass it as the pane command (for example `dr split --split=right -- wsl.exe`).
 
 ## Launch the Native GUI App
 
-Launch the NSGo native application from `apps/terminal`. On desktop, it starts or attaches to your local Weft server and listens on WebSocket port `7502` for mobile QR pairing:
+Run the NSGo app from `apps/terminal`. It starts or attaches to your local DR Terminal server:
 
-### macOS, Linux, and Windows
+```powershell
+# Run the app (starts or attaches to the background server)
+go run ./apps/terminal
 
-```bash
-# Run the native desktop GUI via NSGo
-go tool nsgo run ./apps/terminal
-
-# Or build a standalone native app bundle
-go tool nsgo build ./apps/terminal
+# Run the app on its own, without connecting to or starting the server
+go run ./apps/terminal --standalone
 ```
 
-### Web / WASM
+Or start the built `dist\dr-terminal.exe`.
 
-Run the Weft client directly in any modern browser connected to your server's WebSocket endpoint:
+## Shell Completions & Agent Hooks
 
-```bash
-go tool nsgo run --target wasm ./apps/terminal
-```
-
-### iOS & Android
+`dr completion` generates scripts for `bash`, `zsh`, and `fish`, so completions are available in Git Bash or WSL. You can also install native status hooks for Claude Code, Codex, and Gemini CLI:
 
 ```bash
-# Build for iOS Simulator or device
-go tool nsgo build --target ios ./apps/terminal
-
-# Build for Android arm64 (pure Go, zero cgo)
-go tool nsgo build --target android ./apps/terminal
-```
-
-Pair your phone via **Settings → Devices** (or the toolbar **Pair** button) on desktop, or by running `weft pair open`. See [Mobile & QR Pairing](mobile/).
-
-## Shell Integration & Agent Hooks
-
-Enable shell completions, install terminfo, and optionally install native status hooks for Claude Code, Codex, and Gemini CLI:
-
-```bash
-# Install terminfo entry
-weft terminfo install
-
-# Enable shell completions (bash, zsh, or fish)
-source <(weft completion zsh)
+# In Git Bash or WSL: enable bash completions for the current shell
+source <(dr completion bash)
 
 # Optional: install native AI coding agent status hooks
-weft agent hooks install all
+dr agent hooks install all
 ```
 
 ## Configure Your Keymaps & Settings
 
-Create `~/.config/weft/init.lua` (or point `WEFT_CONFIG` to a custom file) to configure Ghostty themes, font, and prefix chords, then validate it:
+Create `%AppData%\dr-terminal\init.lua` (or point `DR_CONFIG` to a custom file) to configure Ghostty themes, font, and prefix chords, then validate it:
 
-```bash
-weft config init
-weft config check
+```powershell
+dr config init
+dr config check
 ```
 
-See [Lua Configuration](config/) for `weft.setting`, `weft.bind`, `weft.mode`, and `weft.action`.
+See [Lua Configuration](config/) for `dr.setting`, `dr.bind`, `dr.mode`, and `dr.action`.

@@ -1,136 +1,117 @@
 ---
 title: 快速开始
-description: 安装 Weft、启动持久化服务端守护进程、运行原生跨平台 GUI 应用并创建你的第一个复用会话。
+description: 在 Windows 上编译水杉终端、启动持久化服务端守护进程、运行原生 GUI 应用并创建你的第一个复用会话。
 ---
 
-几分钟内即可在 macOS、Linux、Windows、iOS、Android 或 Web/WASM 上运行 Weft。
+几分钟内即可在 Windows（x64 或 arm64）上运行水杉终端。
 
 ## 环境要求
 
-- **Go 1.24+**（纯 Go 构建，无需 C 编译器或 `CGO_ENABLED=1`）
-- **NSGo 工具链**（`go tool nsgo`，已通过 `go.mod` 自动管理）
+- x64 或 arm64 的 **Windows**
+- **[Go](https://go.dev/dl/)**（版本见 `go.mod`）。水杉终端为纯 Go 实现，无需 C 编译器或 `CGO_ENABLED=1`。
 
-## 安装 CLI 与服务端
+## 编译应用与 CLI
 
-克隆仓库并编译统一的 `weft` CLI 与持久化服务端二进制：
+克隆仓库并用构建脚本编译：
 
-```bash
-git clone https://github.com/nsgo-dev/weft-app.git
-cd weft-app
+```powershell
+git clone https://github.com/yldm-ai/dr-terminal.git
+cd dr-terminal
 
-# 编译纯 Go 零 cgo 的 CLI 与无头服务端二进制
-CGO_ENABLED=0 go build -o ./bin/weft ./cmd/weft
-
-# 可选：安装到 PATH
-go install ./cmd/weft
+.\scripts\build.ps1          # 生成 dist\dr-terminal.exe（应用）与 dist\dr.exe（CLI）
+.\scripts\build.ps1 -Run     # 编译后以独立模式启动应用
+.\scripts\build.ps1 -Test    # 运行 vet 与测试
 ```
 
-验证安装结果：
+也可以直接用 Go 编译 CLI：
 
-```bash
-weft version
+```powershell
+go build -o dist\dr.exe ./cmd/dr
+```
+
+把 `dist` 加入 `PATH`（或将 `dr.exe` 复制到 `PATH` 中的目录），然后验证：
+
+```powershell
+dr version
 ```
 
 ## 启动持久化服务端
 
-在后台启动本地 Weft 守护进程。macOS 与 Linux 默认监听用户级 Unix Domain Socket，同时支持开启 TCP 或 WebSocket 端口：
+在后台启动本地水杉终端守护进程。服务端默认监听用户级本地套接字 `%LocalAppData%\dr-terminal\server.sock`，同时支持开启 TCP 或 WebSocket 端口：
 
-```bash
+```powershell
 # 后台启动本地服务端
-weft server start
+dr server start
 
-# 查看运行状态、PID 与 Socket 路径
-weft server status
+# 查看运行状态、PID 与套接字路径
+dr server status
 ```
 
-:::note[隔离实例与自定义 Socket]
-在开发或运行测试时，请使用 `--socket /path/to/weft.sock` 或设置 `WEFT_SOCKET` 环境变量，避免与个人日常会话冲突。
+:::note[隔离实例与自定义套接字]
+在开发或运行测试时，请使用 `--socket C:\path\to\dr.sock` 或设置 `DR_SOCKET` 环境变量，避免与个人日常会话冲突。
 :::
 
 ### 开启 WebSocket 或通过 SSH 远程接入
 
-如需从移动端（iOS / Android）或 Web/WASM 客户端接入（桌面端 GUI 默认在 **`7502`** 端口启动内置 WebSocket 监听）：
+如需让远程客户端通过 WebSocket 接入（由应用启动的服务端默认监听 **`7502`** 端口）：
 
-```bash
-# 前台运行无头服务端，同时监听 Unix Socket 与 WebSocket（默认端口 7502）
-weft server run \
-  --socket ~/.local/share/weft/server.sock \
-  --ws 0.0.0.0:7502
+```powershell
+# 前台运行无头服务端，同时监听本地套接字与 WebSocket（端口 7502）
+dr server run --socket "$env:LOCALAPPDATA\dr-terminal\server.sock" --ws 0.0.0.0:7502
 ```
 
-在桌面端访问远程 Linux/macOS 主机时无需暴露额外端口——`weft --server ssh://user@hostname`（或设置 `WEFT_SERVER=ssh://user@hostname`）会调用本机 OpenSSH 客户端通过 `ssh -T user@hostname weft server stdio` 桥接流量。
+访问其他机器上的水杉终端服务端时无需暴露额外端口——`dr --server ssh://user@hostname`（或设置 `DR_SERVER=ssh://user@hostname`）会调用本机 OpenSSH 客户端通过 `ssh -T user@hostname dr server stdio` 桥接流量。
 
 ## 创建第一个会话
 
 使用 CLI 创建会话、分屏并查看当前状态：
 
-```bash
+```powershell
 # 在当前目录创建名为 dev 的会话
-weft new --name dev --cwd .
+dr new --name dev --cwd .
 
 # 向右分屏创建一个新窗格
-weft split --split=right
+dr split --split=right
 
 # 列出所有会话
-weft ls
+dr ls
 ```
 
-## 启动原生 GUI 客户端
+新窗格优先启动 `pwsh.exe`（已安装时），否则依次回退到 `powershell.exe`、`%COMSPEC%` 与 `cmd.exe`。如需运行 Git Bash、WSL 或其他程序，把它作为窗格命令传入即可（例如 `dr split --split=right -- wsl.exe`）。
 
-从 `apps/terminal` 启动 NSGo 原生应用。桌面端会自动启动或附着到本地 Weft 服务端，并在 `7502` 端口开放移动端扫码配对：
+## 启动原生 GUI 应用
 
-### macOS、Linux 与 Windows
+从 `apps/terminal` 运行 NSGo 应用。应用会自动启动或附着到本地水杉终端服务端：
 
-```bash
-# 通过 NSGo 直接运行原生桌面端
-go tool nsgo run ./apps/terminal
+```powershell
+# 运行应用（启动或附着到后台服务端）
+go run ./apps/terminal
 
-# 或打包独立原生应用
-go tool nsgo build ./apps/terminal
+# 独立运行应用，不连接也不启动服务端
+go run ./apps/terminal --standalone
 ```
 
-### Web / WASM
-
-在浏览器中运行完整 Weft 客户端并通过 WebSocket 镜像连接服务端：
-
-```bash
-go tool nsgo run --target wasm ./apps/terminal
-```
-
-### iOS 与 Android
-
-```bash
-# 构建 iOS 模拟器或真机应用
-go tool nsgo build --target ios ./apps/terminal
-
-# 构建 Android arm64 原生应用（纯 Go 零 cgo）
-go tool nsgo build --target android ./apps/terminal
-```
-
-在桌面端打开 **设置 → 设备（Settings → Devices）**（或点击工具栏 **配对** 按钮），或运行 `weft pair open` 即可扫码接入手机，详见[移动端与扫码配对](mobile/)。
+也可以直接运行编译好的 `dist\dr-terminal.exe`。
 
 ## Shell 补全与 Agent Hook
 
-安装 terminfo、启用 Shell 自动补全，并按需安装 Claude Code / Codex / Gemini CLI 原生状态 Hook：
+`dr completion` 可生成 `bash`、`zsh` 与 `fish` 的补全脚本，可在 Git Bash 或 WSL 中使用。也可以按需安装 Claude Code / Codex / Gemini CLI 原生状态 Hook：
 
 ```bash
-# 安装 terminfo
-weft terminfo install
-
-# 启用 Shell 补全（支持 bash / zsh / fish）
-source <(weft completion zsh)
+# 在 Git Bash 或 WSL 中为当前 Shell 启用 bash 补全
+source <(dr completion bash)
 
 # 可选：一键安装 AI 编程 Agent 原生状态 Hook
-weft agent hooks install all
+dr agent hooks install all
 ```
 
 ## 初始化 Lua 配置
 
-生成 `~/.config/weft/init.lua`（或通过 `WEFT_CONFIG` 指定路径）配置 Ghostty 配色主题、字体与和弦快捷键，并执行校验：
+生成 `%AppData%\dr-terminal\init.lua`（或通过 `DR_CONFIG` 指定路径）配置 Ghostty 配色主题、字体与和弦快捷键，并执行校验：
 
-```bash
-weft config init
-weft config check
+```powershell
+dr config init
+dr config check
 ```
 
-更多关于 `weft.setting`、`weft.bind`、`weft.mode` 与 `weft.action` 的说明请参见[Lua 配置与快捷键](config/)。
+更多关于 `dr.setting`、`dr.bind`、`dr.mode` 与 `dr.action` 的说明请参见[Lua 配置与快捷键](config/)。
