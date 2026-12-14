@@ -18,8 +18,8 @@ description: 在 Windows 上编译水杉终端、启动持久化服务端守护�
 git clone https://github.com/yldm-ai/dr-terminal.git
 cd dr-terminal
 
-.\scripts\trun.ps1                 # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
-.\scripts\trun.ps1 -SkipTests      # 跳过检查与测试，直接编译运行
+.\scripts\lrun.ps1                 # 检查、测试、编译，然后运行应用，关闭应用后脚本结束
+.\scripts\lrun.ps1 -SkipTests      # 跳过检查与测试，直接编译运行
 .\scripts\build.ps1                # 检查、测试并编译到 apps\terminal\dist\（支持 -SkipTests、-Run）
 ```
 
