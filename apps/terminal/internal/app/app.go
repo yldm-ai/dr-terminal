@@ -1,6 +1,7 @@
 package app
 
 import (
+	"runtime"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -72,7 +73,14 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 		// Sync initial appearance, native macOS vibrancy material, hidden titlebar, menu bar, and Dock menu.
 		if desktop.IsAvailable(cx) {
 			desktop.SetTitle(cx, "Weft")
-			desktop.SetTitleBar(cx, desktop.TitleBarHidden, 44)
+			if runtime.GOOS == "windows" {
+				// Windows 11's own full-height caption buttons, flush with the
+				// window's edge, in place of NSGo's compact rounded ones.
+				desktop.SetTitleBar(cx, desktop.TitleBarHidden, 32)
+				desktop.SetWindowControls(cx, desktop.WindowControls{Style: desktop.WindowControlsSystem})
+			} else {
+				desktop.SetTitleBar(cx, desktop.TitleBarHidden, 44)
+			}
 			desktop.SetWindowMaterial(cx, desktop.WindowMaterialSidebar)
 			installMenuBar(cx, store)
 			installDockMenu(cx, store)
