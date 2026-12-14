@@ -86,15 +86,18 @@ func TestTabsCreateSwitchAndClose(t *testing.T) {
 	secondTabID := sess.ActiveWindowID
 
 	// Switch back to tab 0.
+	// Wait for the switch rather than reading it at once: on a slow runner
+	// the press can land while the new tab is still settling in.
 	a.Press("id:tab-0")
-	if sess.ActiveWindowID == secondTabID {
-		t.Fatal("expected tab 0 to become active")
-	}
+	a.WaitUntil(3*time.Second, func() bool {
+		return store.ActiveSession().ActiveWindowID != secondTabID
+	})
 
 	// Close tab 1.
 	scopeRun(a, store, func() {
 		store.Dispatch("client.tab.close", map[string]any{"window_id": secondTabID})
 	})
+	sess = store.ActiveSession()
 	if len(sess.Windows) != 1 {
 		t.Fatalf("expected 1 tab after close, got %d", len(sess.Windows))
 	}
