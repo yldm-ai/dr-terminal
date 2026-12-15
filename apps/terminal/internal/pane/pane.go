@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/base/terminal"
 	"github.com/nsgo-dev/nsgo/core"
@@ -11,6 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 	uiterminal "github.com/nsgo-dev/nsgo/ui/terminal"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/cursorfx"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/theme"
@@ -71,6 +73,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 		return v.IsZoomed
 	}
 	focusedMemo := core.NewMemo(cx, isFocused)
+	// The pane's animated cursor lives as long as the pane, across settings changes.
+	cursorAnim := cursorfx.New(cursorSettings(core.Untracked(cx, store.Settings.Get).Cursor))
 
 	return core.View{
 		TestID:  paneTestID,
@@ -245,7 +249,17 @@ func (v View) Render(cx *core.Scope) core.Node {
 							// Leave desktop secondary clicks to DR Terminal's full native context menu.
 							rcAction = terminal.RightClickIgnore
 						}
+						// Ndx-style animated cursor and particles; the view's own cursor when off.
+						var cursorPainter func(*core.Drawing, terminal.CursorPaint) time.Duration
+						if st.Cursor.Animation && !cx.Env().ReduceMotion() {
+							cursorAnim.SetSettings(cursorSettings(st.Cursor))
+							cursorPainter = cursorAnim.Paint
+						} else {
+							cursorAnim.Reset()
+						}
 						return uiterminal.View{
+							CursorPainter:       cursorPainter,
+							SmoothBlink:         st.Cursor.SmoothBlink,
 							Terminal:            blk.Terminal,
 							Ref:                 blk.Ref,
 							TestID:              termTestID,
@@ -253,7 +267,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 							AutoFocus:           focused && !store.HasModalOpen() && !blk.FindOpen && !blk.CopyMode.Active && !blk.ReadOnly,
 							Theme:               lightTh,
 							DarkTheme:           darkTh,
-							Font:                core.Font{Family: st.FontFamily, Size: core.Points(st.FontSize)},
+							Font:                core.Font{Family: st.TerminalFont(), Size: core.Points(st.FontSize)},
 							Padding:             terminal.Padding{X: core.Points(st.PanePaddingX), Y: core.Points(st.PanePaddingY)},
 							PaddingColor:        padColor,
 							Transparent:         st.Transparent,

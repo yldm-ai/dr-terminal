@@ -115,7 +115,6 @@ type blockEntry struct {
 
 type clientConn struct {
 	id               string
-	deviceID         string
 	sessionID        string
 	attachedSessions map[string]bool
 	attachAll        bool

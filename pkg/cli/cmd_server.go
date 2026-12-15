@@ -75,12 +75,10 @@ func (s *runState) cmdServer(ctx context.Context, args []string) error {
 		return s.cmdServerStop(ctx, rest)
 	case "stdio":
 		return s.cmdServerStdio(ctx, rest)
-	case "pair":
-		return s.cmdPair(ctx, rest)
 	case "install":
 		return s.cmdServerInstall(ctx, rest)
 	default:
-		return errUsage("unknown server subcommand %q (expected run, start, status, logs, stop, stdio, pair, install)", sub)
+		return errUsage("unknown server subcommand %q (expected run, start, status, logs, stop, stdio, install)", sub)
 	}
 }
 
@@ -1070,7 +1068,7 @@ var topLevelCommands = []string{
 	"focus", "zoom", "move", "swap", "resize",
 	"session", "window", "block", "client",
 	"events", "wait", "status", "agent", "api", "actions",
-	"server", "pair", "config", "keymap", "hosts", "whoami", "terminfo", "completion", "skill", "version", "help",
+	"server", "config", "keymap", "hosts", "whoami", "terminfo", "completion", "skill", "version", "help",
 }
 
 func (s *runState) cmdCompletion(_ context.Context, args []string) error {
@@ -1151,10 +1149,7 @@ _dr_completions() {
             COMPREPLY=( $(compgen -W "list ls describe call ${global_flags}" -- "${cur}") )
             ;;
         server)
-            COMPREPLY=( $(compgen -W "run start status logs stop stdio pair install ${global_flags}" -- "${cur}") )
-            ;;
-        pair)
-            COMPREPLY=( $(compgen -W "open status confirm reject close ls list remove rm ${global_flags}" -- "${cur}") )
+            COMPREPLY=( $(compgen -W "run start status logs stop stdio install ${global_flags}" -- "${cur}") )
             ;;
         config)
             COMPREPLY=( $(compgen -W "init get check validate doctor reload path ${global_flags}" -- "${cur}") )
@@ -1224,7 +1219,6 @@ _dr() {
         'api:Inspect and invoke RPC methods'
         'actions:List available actions'
         'server:Manage DR Terminal server daemon'
-        'pair:Pair mobile and remote devices via QR code'
         'config:Check or reload configuration'
         'keymap:Display active keybindings and modes'
         'hosts:Manage remote host shortcuts'
@@ -1267,8 +1261,7 @@ _dr() {
                 block) _values 'subcommand' new ls list inspect focus types send send-key capture zoom move swap stream call rename close ;;
                 client) _values 'subcommand' ls list inspect rename ;;
                 api) _values 'subcommand' list ls describe call ;;
-                server) _values 'subcommand' run start status logs stop stdio pair install ;;
-                pair) _values 'subcommand' open status confirm reject close ls list remove rm ;;
+                server) _values 'subcommand' run start status logs stop stdio install ;;
                 agent) _values 'subcommand' list ls status hooks message msg inbox ;;
                 config) _values 'subcommand' init get check validate doctor reload path ;;
                 hosts) _values 'subcommand' ls list add remove ;;
@@ -1313,8 +1306,7 @@ func generateFishCompletion() string {
 		"block":      {"new", "ls", "list", "inspect", "focus", "types", "send", "send-key", "capture", "zoom", "move", "swap", "stream", "call", "rename", "close"},
 		"client":     {"ls", "list", "inspect", "rename"},
 		"api":        {"list", "ls", "describe", "call"},
-		"server":     {"run", "start", "status", "logs", "stop", "stdio", "pair", "install"},
-		"pair":       {"open", "status", "confirm", "reject", "close", "ls", "list", "remove", "rm"},
+		"server":     {"run", "start", "status", "logs", "stop", "stdio", "install"},
 		"agent":      {"list", "ls", "status", "hooks", "message", "msg", "inbox"},
 		"config":     {"init", "get", "check", "validate", "doctor", "reload", "path"},
 		"hosts":      {"ls", "list", "add", "remove"},
@@ -1388,12 +1380,11 @@ Use the ` + "`dr`" + ` CLI to manage persistent DR Terminal sessions, tabs (wind
 - ` + "`dr server install ssh://user@host`" + ` — bootstrap and verify remote DR Terminal daemon over SSH
 - ` + "`dr api list --json`" + ` / ` + "`dr api describe METHOD`" + ` / ` + "`dr api call METHOD k=v`" + `
 
-### AI Coding Agents, Multi-Agent Inbox & Pairing
+### AI Coding Agents, Multi-Agent Inbox
 - ` + "`dr status <working|blocked|done|error|idle> [MSG] [--agent NAME] [--progress N]`" + ` — report live agent/program status
 - ` + "`dr agent list --json`" + ` / ` + "`dr agent status --json`" + ` — inspect supported and active coding agents
 - ` + "`dr agent hooks <print|install|uninstall|status|doctor> <claude|codex|gemini|all>`" + ` — manage native agent hooks
 - ` + "`dr agent message [-b TARGET] [--from NAME] \"msg\"`" + ` / ` + "`dr agent inbox [-b BLOCK] --json`" + ` — pass structured peer messages between agent panes
-- ` + "`dr pair open|status|confirm|reject|close|ls|remove`" + ` — pair mobile and remote DR Terminal clients via QR code
 
 ### Configuration & Daemon
 - ` + "`dr config init`" + ` / ` + "`dr config get [KEY]`" + ` / ` + "`dr config check --json`" + ` / ` + "`dr config doctor --json`" + ` / ` + "`dr config reload`" + `

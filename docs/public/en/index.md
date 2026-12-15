@@ -19,7 +19,7 @@ DR Terminal unifies both worlds in a single pure-Go architecture:
 - **Built-In Workspace Panes & Live Context**: Open native WebView **Browser** (`dr browser`), live **Git Diff** (`dr diff`), **Markdown** (`dr markdown`), and **File Viewer** (`dr view`) panes inside any split tree. Sidebar tabs show live Git branch/dirty badges, clickable **Listening Ports** chips open Browser splits, and sessions/tabs support drag-and-drop reordering.
 - **Workspace Recipes, Quick Terminal & Productivity Tools**: Reusable layout templates (`dr recipe` with built-in `agent-dev`, `agent-review`, and `web-preview`), a global Quick Terminal (`Alt+\``), an optional system tray icon, Remote Control Guard (`allow_remote_control`), Terminal Inspector, Command Snippets, Quick-Select, Broadcast Input, Read-Only Lock, Layout Presets, and Vim Copy Mode.
 - **Programmable Lua 5.1 Config & Config Import**: Live settings (`dr.setting`), chord keymaps (`ctrl+a>|`), exclusive modal bindings (`repeat`), Ghostty themes, custom JSON-RPC actions in `%AppData%\dr-terminal\init.lua`, and one-command import from Ghostty, Kitty, or Alacritty (`dr import`).
-- **Multi-Transport Connectivity**: A local socket, TCP, WebSocket (`ws://` / `wss://` with per-device bearer tokens), and OpenSSH stdio bridging (`ssh -T ... dr server stdio`)—with remote server bootstrap (`dr server install`), port forwarding (`dr forward`), and file transfer (`dr cp`).
+- **Multi-Transport Connectivity**: A local socket, TCP, WebSocket (`ws://` / `wss://` with a static bearer token), and OpenSSH stdio bridging (`ssh -T ... dr server stdio`)—with remote server bootstrap (`dr server install`), port forwarding (`dr forward`), and file transfer (`dr cp`).
 
 ## Platform Support
 

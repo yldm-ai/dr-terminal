@@ -33,11 +33,7 @@ description: 内置 8 款 AI 编程 Agent 零配置实时检测、多信号融�
 
 ## 原生 Agent Hook 与一键审批
 
-针对 **Claude Code**、**Codex** 与 **Gemini CLI**，你可以一键安装原生 Hook 以获得零延迟的精确状态切换。
-
-### 设置 → Agents
-
-在应用中打开 **设置 → Agents**，即可查看全部 8 款支持 Agent 的检测状态，点击单个 **安装** 或 **全部安装**，幂等合并水杉终端 Hook 到 `%USERPROFILE%\.claude\settings.json`、`%USERPROFILE%\.codex\config.toml` 与 `%USERPROFILE%\.gemini\settings.json`，不会破坏你原有的用户 Hook。
+针对 **Claude Code**、**Codex** 与 **Gemini CLI**，你可以通过 CLI 安装原生 Hook 以获得零延迟的精确状态切换。`dr agent hooks install all` 会幂等合并水杉终端 Hook 到 `%USERPROFILE%\.claude\settings.json`、`%USERPROFILE%\.codex\config.toml` 与 `%USERPROFILE%\.gemini\settings.json`，不会破坏你原有的用户 Hook。
 
 ### CLI Hook 与状态查询命令
 
@@ -57,7 +53,7 @@ dr agent hooks doctor all
 dr agent hooks uninstall gemini
 ```
 
-`dr agent hooks install` / `uninstall` 同时支持 `--dry-run`、`--path <file>` 与 `--bin <dr-path>` 参数。
+`dr agent hooks install all` / `uninstall` 同时支持 `--dry-run`、`--path <file>` 与 `--bin <dr-path>` 参数。
 
 ### 一键审批（Approve / Deny）
 

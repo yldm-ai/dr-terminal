@@ -10,6 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/app"
+	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/fonts"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/state"
 	"github.com/yldm-ai/dr-terminal/pkg/protocol"
 )
@@ -304,42 +305,6 @@ func TestChordKeybindingAndKeyHintsHUD(t *testing.T) {
 	}
 }
 
-func TestNarrowMobileViewportLayout(t *testing.T) {
-	var store *state.Store
-	a := nsgotest.Start(
-		t,
-		app.NewRoot(state.Options{DemoMode: true}, func(s *state.Store) {
-			store = s
-		}),
-		nsgotest.Idiom(core.IdiomPhone),
-		nsgotest.Size(390, 844),
-		nsgotest.Locale("en-US"),
-	)
-	a.Find("id:dr-root")
-	a.Find("id:mobile-shell")
-	a.Find("id:mobile-tabbar")
-	if got := store.MobileTab.Get(); got != "devices" {
-		t.Fatalf("expected unpaired phone to land on devices tab, got %q", got)
-	}
-	a.Find("id:mobile-scan-qr")
-	a.Find("id:mobile-pair-link")
-
-	// Switch to Sessions tab and create a new session.
-	a.Press("id:mobile-tab-sessions")
-	a.Find("id:mobile-new-session")
-	a.Press("id:mobile-new-session")
-	if len(store.Sessions) != 2 {
-		t.Fatalf("expected 2 sessions after mobile new session, got %d", len(store.Sessions))
-	}
-
-	// Tap a tab row to jump into Terminal view.
-	a.Press("id:mobile-session-0-tab-0")
-	if got := store.MobileTab.Get(); got != "terminal" {
-		t.Fatalf("expected terminal tab after selecting window, got %q", got)
-	}
-	a.Find("id:terminal-active")
-}
-
 func TestNarrowDesktopDrawerLayout(t *testing.T) {
 	var store *state.Store
 	a := nsgotest.Start(
@@ -505,38 +470,12 @@ func TestVisualAcceptanceDesktop(t *testing.T) {
 	a.Key("escape")
 	time.Sleep(180 * time.Millisecond)
 
-	// 4. Desktop QR Pairing modal
-	scopeRun(a, store, func() {
-		endpoint := "ws://192.168.1.42:7502"
-		code := "482-917"
-		store.PairingStatus.Set(&protocol.PairingStatus{
-			Open:        true,
-			WSAddr:      "0.0.0.0:7502",
-			LANEndpoint: endpoint,
-			Session: &protocol.PairingSession{
-				ChallengeID: "visual-demo-challenge",
-				Code:        code,
-				Endpoint:    endpoint,
-				HostName:    "MacBook-Pro.local",
-				PairingURI:  protocol.FormatPairingURI(endpoint, "visual-demo-challenge", "demo-secret", code, "MacBook-Pro.local"),
-				OpenedAt:    time.Now().UTC(),
-				ExpiresAt:   time.Now().UTC().Add(5 * time.Minute),
-			},
-			Devices: []protocol.PairedDevice{
-				{
-					DeviceID: "dev-iphone-demo",
-					Name:     "iPhone 16 Pro",
-					Platform: "ios/arm64",
-					PairedAt: time.Now().UTC().Add(-24 * time.Hour),
-				},
-			},
-		})
-	})
-	a.Press("id:tabbar-pair")
-	a.Find("id:pair-modal")
-	a.Find("id:pair-qr")
+	// 4. Settings: Cursor animation & particle effects page
+	a.Press("id:sidebar-settings")
+	a.Press("id:settings-cat-cursor")
+	a.Find("id:setting-cursor-animation")
 	time.Sleep(240 * time.Millisecond)
-	save("04_pair_device_qr")
+	save("04_settings_cursor")
 	a.Key("escape")
 	time.Sleep(180 * time.Millisecond)
 
@@ -583,73 +522,6 @@ func TestVisualAcceptanceDesktop(t *testing.T) {
 	})
 	time.Sleep(200 * time.Millisecond)
 	save("08_light_mode_vibrancy")
-}
-
-func TestVisualAcceptanceMobile(t *testing.T) {
-	var store *state.Store
-	a := nsgotest.Start(
-		t,
-		app.NewRoot(state.Options{DemoMode: true}, func(s *state.Store) {
-			store = s
-		}),
-		nsgotest.Idiom(core.IdiomPhone),
-		nsgotest.Size(390, 844),
-		nsgotest.Locale("zh-CN"),
-	)
-	// Trigger CapturePNG early: skips automatically under headless runs, runs on `nsgo test -target ios_simulator`.
-	_ = a.CapturePNG()
-
-	// 1. Devices & Pairing landing tab
-	a.Find("id:mobile-shell")
-	a.Find("id:mobile-scan-qr")
-	time.Sleep(180 * time.Millisecond)
-	a.Screenshot("mobile_01_devices")
-
-	// 2. Sessions & tabs manager
-	a.Press("id:mobile-tab-sessions")
-	a.Find("id:mobile-session-card-0")
-	time.Sleep(180 * time.Millisecond)
-	a.Screenshot("mobile_02_sessions")
-
-	// 3. Fullscreen Terminal + touch accessory keybar (Esc/Tab/Ctrl/Arrows)
-	a.Press("id:mobile-tab-terminal")
-	a.Find("id:mobile-terminal-topbar")
-	a.Find("id:terminal-active-key-escape")
-	scopeRun(a, store, func() {
-		if blk := store.ActiveBlock(); blk != nil && blk.Terminal != nil {
-			blk.Terminal.Feed([]byte("\x1b[1;34m~/dr-terminal\x1b[0m $ ls -la\r\napps  cmd  docs  go.mod  pkg\r\n"))
-		}
-	})
-	time.Sleep(180 * time.Millisecond)
-	a.Screenshot("mobile_03_terminal")
-
-	// 4. Open native full-screen Mobile Snippets directly from terminal topbar
-	a.Press("id:mobile-terminal-snippets")
-	a.Find("id:snippets-modal")
-	time.Sleep(200 * time.Millisecond)
-	a.Screenshot("mobile_04_snippets")
-	a.Press("id:snippets-close")
-
-	// 5. Dismiss keyboard if open so bottom tabbar restores, then open full-screen Settings
-	if a.Exists("id:mobile-dismiss-keyboard") {
-		a.Press("id:mobile-dismiss-keyboard")
-		a.WaitUntil(2*time.Second, func() bool {
-			return a.Exists("id:mobile-tab-devices")
-		})
-	}
-	a.Press("id:mobile-tab-devices")
-	a.Press("id:mobile-open-settings")
-	a.Find("id:settings-modal")
-	time.Sleep(240 * time.Millisecond)
-	a.Screenshot("mobile_05_settings")
-
-	// 6. Light Mode parity on iPhone
-	scopeRun(a, store, func() {
-		store.Dispatch("client.appearance.switch_mode", map[string]any{"mode": "light"})
-		store.SettingsOpen.Set(false)
-	})
-	time.Sleep(200 * time.Millisecond)
-	a.Screenshot("mobile_06_light_mode")
 }
 
 func TestCommandPaletteAcronymAndArrowNavigation(t *testing.T) {
@@ -743,45 +615,6 @@ func TestSidebarSessionCollapseRenameAndResizeReset(t *testing.T) {
 	})
 }
 
-func TestMobileNativeSnippetsAndQuickSelect(t *testing.T) {
-	var store *state.Store
-	a := nsgotest.Start(
-		t,
-		app.NewRoot(state.Options{DemoMode: true}, func(s *state.Store) {
-			store = s
-		}),
-		nsgotest.Idiom(core.IdiomPhone),
-		nsgotest.Size(390, 844),
-		nsgotest.Locale("en-US"),
-	)
-
-	a.Press("id:mobile-tab-terminal")
-	a.Find("id:mobile-terminal-topbar")
-	scopeRun(a, store, func() {
-		if blk := store.ActiveBlock(); blk != nil && blk.Terminal != nil {
-			blk.Terminal.Feed([]byte("Check https://dr.nsgo.dev/docs for details\r\n"))
-		}
-	})
-
-	// Open and close full-screen Mobile Snippets.
-	a.Press("id:mobile-terminal-snippets")
-	a.Find("id:snippets-modal")
-	a.Find("id:snippet-row-0")
-	a.Press("id:snippets-close")
-	a.WaitUntil(time.Second, func() bool {
-		return !store.SnippetsOpen.Get()
-	})
-
-	// Open and close full-screen Mobile Quick-Select.
-	a.Press("id:mobile-terminal-quickselect")
-	a.Find("id:quickselect-modal")
-	a.Find("id:quickselect-item-0")
-	a.Press("id:quickselect-close")
-	a.WaitUntil(time.Second, func() bool {
-		return !store.QuickSelectOpen.Get()
-	})
-}
-
 func TestZeroConfigAgentDetectionDesktop(t *testing.T) {
 	// Desktop: zero-config Codex output fed through local terminal triggers pane header,
 	// statusbar chip, and Activity Feed entry with Agent brand label.
@@ -814,47 +647,8 @@ func TestZeroConfigAgentDetectionDesktop(t *testing.T) {
 	a.Find("id:activity-item-0")
 }
 
-func TestZeroConfigAgentDetectionMobile(t *testing.T) {
-	// Mobile: topbar and Sessions tab show compact Claude blocked status pill.
-	var mStore *state.Store
-	ma := nsgotest.Start(
-		t,
-		app.NewRoot(state.Options{DemoMode: true}, func(s *state.Store) {
-			mStore = s
-		}),
-		nsgotest.Idiom(core.IdiomPhone),
-		nsgotest.Size(390, 844),
-		nsgotest.Locale("en-US"),
-	)
-	if !ma.Exists("id:mobile-tab-terminal") {
-		t.Skip("mobile shell requires phone idiom target")
-	}
-	ma.Press("id:mobile-tab-terminal")
-	ma.Find("id:mobile-terminal-topbar")
-	scopeRun(ma, mStore, func() {
-		if blk := mStore.ActiveBlock(); blk != nil && blk.Terminal != nil {
-			blk.Terminal.Feed([]byte("Claude Code v2.1\r\nDo you want to proceed? (y/n)\r\n"))
-		}
-	})
-	ma.WaitUntil(2*time.Second, func() bool {
-		return ma.Exists("id:mobile-terminal-status-blocked")
-	})
-	ma.Press("id:mobile-tab-sessions")
-	ma.Find("id:mobile-session-status-blocked")
-}
-
-func TestDesktopAgentsSettingsAndOneClickApproval(t *testing.T) {
+func TestDesktopOneClickApproval(t *testing.T) {
 	a, store := startDesktopTestApp(t)
-
-	// Open Settings -> Agents and verify all 8 coding agents are listed.
-	a.Press("id:sidebar-settings")
-	a.Find("id:settings-cat-agents")
-	a.Press("id:settings-cat-agents")
-	a.Find("id:agent-row-claude")
-	a.Find("id:agent-row-codex")
-	a.Find("id:agent-row-gemini")
-	a.Find("id:agent-row-opencode")
-	a.Press("id:settings-close")
 
 	// Trigger blocked state and verify one-click Approve button in pane header & Activity feed.
 	blkID := store.ActiveBlock().BlockID
@@ -879,62 +673,6 @@ func TestDesktopAgentsSettingsAndOneClickApproval(t *testing.T) {
 	a.WaitUntil(2*time.Second, func() bool {
 		blk := store.Blocks[blkID]
 		return blk != nil && blk.Status.State == protocol.ProgramStateWorking
-	})
-}
-
-func TestMobileApprovalBarFindToolsAndSnippetsDelete(t *testing.T) {
-	var store *state.Store
-	a := nsgotest.Start(
-		t,
-		app.NewRoot(state.Options{DemoMode: true}, func(s *state.Store) {
-			store = s
-		}),
-		nsgotest.Idiom(core.IdiomPhone),
-		nsgotest.Size(390, 844),
-		nsgotest.Locale("en-US"),
-	)
-	if !a.Exists("id:mobile-tab-terminal") {
-		t.Skip("mobile shell requires phone idiom target")
-	}
-
-	a.Press("id:mobile-tab-terminal")
-	a.Find("id:mobile-terminal-find")
-	a.Find("id:mobile-terminal-tools")
-
-	// Open mobile tools strip and verify pane split/clear controls exist.
-	a.Press("id:mobile-terminal-tools")
-	a.Find("id:mobile-tools-strip")
-	a.Find("id:mobile-tool-split-right")
-	a.Press("id:mobile-terminal-tools")
-
-	// Trigger agent approval prompt and verify one-tap Approval Bar unblocks it.
-	blkID := store.ActiveBlock().BlockID
-	scopeRun(a, store, func() {
-		if blk := store.ActiveBlock(); blk != nil && blk.Terminal != nil {
-			blk.Terminal.Feed([]byte("OpenAI Codex v0.42\r\nWould you like to run? (y/n)\r\n"))
-		}
-	})
-	a.WaitUntil(2*time.Second, func() bool {
-		return a.Exists("id:mobile-approval-bar")
-	})
-	a.Press("id:mobile-approve-btn")
-	a.WaitUntil(2*time.Second, func() bool {
-		blk := store.Blocks[blkID]
-		return blk != nil && blk.Status.State == protocol.ProgramStateWorking
-	})
-
-	// Sessions Active-Only filter toggle exists.
-	a.Press("id:mobile-tab-sessions")
-	a.Find("id:mobile-sessions-filter")
-
-	// Mobile Snippets delete button removes a snippet cleanly.
-	a.Press("id:mobile-tab-terminal")
-	a.Press("id:mobile-terminal-snippets")
-	a.Find("id:snippet-delete-0")
-	before := len(store.Snippets.Get())
-	a.Press("id:snippet-delete-0")
-	a.WaitUntil(time.Second, func() bool {
-		return len(store.Snippets.Get()) == before-1
 	})
 }
 
@@ -1109,41 +847,6 @@ func TestLinkRoutingInspectorQueueAndAgentInbox(t *testing.T) {
 	})
 }
 
-func TestMobilePromptQueueComposer(t *testing.T) {
-	var store *state.Store
-	a := nsgotest.Start(
-		t,
-		app.NewRoot(state.Options{DemoMode: true}, func(s *state.Store) {
-			store = s
-		}),
-		nsgotest.Idiom(core.IdiomPhone),
-		nsgotest.Size(390, 844),
-		nsgotest.Locale("en-US"),
-	)
-	a.Find("id:mobile-shell")
-	a.Press("id:mobile-tab-terminal")
-
-	blkID := store.ActiveBlock().BlockID
-	scopeRun(a, store, func() {
-		store.UpdateBlockStatus(blkID, protocol.ProgramStatus{
-			State:   protocol.ProgramStateWorking,
-			Label:   "Codex",
-			Message: "Running build",
-		})
-	})
-	a.WaitUntil(2*time.Second, func() bool {
-		return a.Exists("id:mobile-queue-toggle")
-	})
-	a.Press("id:mobile-queue-toggle")
-	a.Find("id:mobile-queue-composer")
-	a.Type("id:mobile-queue-input", "summarize diff when done")
-	a.Press("id:mobile-queue-send")
-	a.WaitUntil(2*time.Second, func() bool {
-		blk := store.Blocks[blkID]
-		return blk != nil && len(blk.QueuedPrompts) == 1 && !a.Exists("id:mobile-queue-composer")
-	})
-}
-
 func TestCmdRInlineTabRename(t *testing.T) {
 	a, store := startDesktopTestApp(t)
 	a.Find("id:dr-root")
@@ -1195,3 +898,63 @@ func scopeRun(a *nsgotest.App, store *state.Store, fn func()) {
 
 // Attach method-like call helper via package-local wrapper type is avoided; call scopeRun directly.
 func init() { _ = scopeRun }
+
+func TestSettingsFontsAndCursorFX(t *testing.T) {
+	a, store := startDesktopTestApp(t)
+
+	// Agents, Hosts and Devices are gone; Cursor is new.
+	a.Press("id:sidebar-settings")
+	for _, gone := range []string{"agents", "hosts", "devices"} {
+		if a.Exists("id:settings-cat-" + gone) {
+			t.Fatalf("settings category %q still shown", gone)
+		}
+	}
+	if a.Exists("id:tabbar-pair") {
+		t.Fatal("pair/network button still shown")
+	}
+
+	// English and Chinese terminal fonts are set separately.
+	a.Press("id:settings-cat-terminal")
+	a.Find("id:setting-font-latin-menu")
+	a.Type("id:setting-font-latin", "Cascadia Mono\n")
+	a.Type("id:setting-font-cjk", "Microsoft YaHei\n")
+	a.WaitUntil(time.Second, func() bool {
+		st := store.Settings.Get()
+		return st.FontFamily == "Cascadia Mono" && st.CJKFontFamily == "Microsoft YaHei"
+	})
+	if got := store.Settings.Get().TerminalFont(); got != `"Cascadia Mono", "Microsoft YaHei"` {
+		t.Fatalf("terminal font = %q", got)
+	}
+	if a.Exists("id:setting-font-latin-missing") {
+		t.Fatal("an installed font is reported missing")
+	}
+
+	// A font the system does not have is kept, and reported.
+	a.Clear("id:setting-font-latin")
+	a.Type("id:setting-font-latin", "No Such Font 123\n")
+	a.WaitUntil(time.Second, func() bool { return store.Settings.Get().FontFamily == "No Such Font 123" })
+	if len(fonts.Families()) > 0 {
+		a.Find("id:setting-font-latin-missing")
+	}
+
+	// An installed family typed in another case is spelled as installed.
+	if _, ok := fonts.Lookup("Consolas"); ok {
+		a.Clear("id:setting-font-latin")
+		a.Type("id:setting-font-latin", "consolas\n")
+		a.WaitUntil(time.Second, func() bool { return store.Settings.Get().FontFamily == "Consolas" })
+		if a.Exists("id:setting-font-latin-missing") {
+			t.Fatal("Consolas is reported missing")
+		}
+	}
+
+	// The cursor page toggles the animation and resets to the defaults.
+	a.Press("id:settings-cat-cursor")
+	a.Find("id:setting-cursor-vfx")
+	if !store.Settings.Get().Cursor.Animation {
+		t.Fatal("cursor animation off by default")
+	}
+	a.Press("id:setting-cursor-animation")
+	a.WaitUntil(time.Second, func() bool { return !store.Settings.Get().Cursor.Animation })
+	a.Press("id:setting-cursor-reset")
+	a.WaitUntil(time.Second, func() bool { return store.Settings.Get().Cursor == state.DefaultCursorFX() })
+}

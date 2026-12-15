@@ -28,10 +28,22 @@ Configure appearance, terminal emulation, and pane UI behavior. Both `dr.setting
 dr.setting("color_scheme", "dark")          -- "dark", "light", or "system"
 dr.setting("dark_theme", "TokyoNight")
 dr.setting("light_theme", "GitHub Light Default")
-dr.setting("font_family", "JetBrains Mono")
+dr.setting("font_family", "JetBrains Mono")      -- English (Latin) text
+dr.setting("cjk_font_family", "Microsoft YaHei") -- Chinese text the English font lacks
 dr.setting("font_size", 13.5)               -- 9..32
 dr.setting("cursor_style", "bar")           -- "block", "bar", or "underline"
 dr.setting("cursor_blink", true)
+
+-- Animated cursor & particle effects (as in Ndx / Neovide; Settings → Cursor)
+dr.setting("cursor_animation", true)
+dr.setting("cursor_animation_length", 0.15)    -- seconds
+dr.setting("cursor_trail_size", 1.0)           -- 0..1
+dr.setting("cursor_smooth_blink", false)
+dr.setting("cursor_vfx_mode", "railgun")       -- "", railgun, torpedo, pixiedust, sonicboom, ripple, wireframe
+dr.setting("cursor_vfx_opacity", 200)          -- 0..255
+dr.setting("cursor_vfx_particle_lifetime", 0.5) -- seconds
+dr.setting("cursor_vfx_particle_density", 0.7)
+dr.setting("cursor_vfx_particle_speed", 10)
 dr.setting("pane_headers", "auto")          -- "auto", "always", or "never"
 dr.setting("scrollback_mb", 10)             -- 1..256
 

@@ -48,9 +48,7 @@ const (
 	SettingsThemes        SettingsCategory = "themes"
 	SettingsTerminal      SettingsCategory = "terminal"
 	SettingsNotifications SettingsCategory = "notifications"
-	SettingsAgents        SettingsCategory = "agents"
-	SettingsHosts         SettingsCategory = "hosts"
-	SettingsDevices       SettingsCategory = "devices"
+	SettingsCursor        SettingsCategory = "cursor"
 	SettingsKeybindings   SettingsCategory = "keybindings"
 )
 
@@ -167,17 +165,6 @@ type Store struct {
 	ConnectedHostName *core.Signal[string]
 	ConnectionStatus  *core.Signal[string]
 
-	// Desktop QR Pairing & Mobile Pairing Hub signals
-	PairModalOpen   *core.Signal[bool]
-	PairingStatus   *core.Signal[*protocol.PairingStatus]
-	PairingError    *core.Signal[string]
-	MobileTab       *core.Signal[string]
-	MobilePairBusy  *core.Signal[bool]
-	MobilePairCode  *core.Signal[string]
-	MobilePairHost  *core.Signal[string]
-	MobilePairError *core.Signal[string]
-	PairedHosts     *core.Signal[[]SavedPairedHost]
-
 	// Mainstream flagship terminal drawers, overlays, snippets & inline rename
 	SnippetsOpen      *core.Signal[bool]
 	QuickSelectOpen   *core.Signal[bool]
@@ -194,23 +181,17 @@ type Store struct {
 	Sessions          []*SessionState
 	Blocks            map[string]*BlockState
 	CollapsedSessions map[string]bool
-	Hosts             []protocol.HostConfig
 	UndoStack         []UndoEntry
 	FocusHistory      []string
 
 	// Config & Keymap engine
 	configMgr          *config.Manager
 	matcher            *config.Matcher
-	persistedHosts     *core.Persisted[[]SavedPairedHost]
 	persistedSnippets  *core.Persisted[[]Snippet]
 	persistedSettings  *core.Persisted[PersistedSettings]
 	paletteMemo        *core.Memo[theme.ChromePalette]
 	stringsMemo        *core.Memo[i18n.Strings]
-	pairCancel         context.CancelFunc
 	reconnectCancel    context.CancelFunc
-	lastRemoteAddr     string
-	lastRemoteToken    string
-	lastRemoteName     string
 	remoteSyncMu       sync.Mutex
 	remoteSyncPending  bool
 	inFlightSyncs      atomic.Int32
@@ -226,8 +207,6 @@ type Store struct {
 
 // NewStore initializes a Store bound to cx, booting either ClientBackend or LocalBackend.
 func NewStore(cx *core.Scope, opts Options) *Store {
-	persistedHosts := core.NewPersisted[[]SavedPairedHost](cx, "dr.paired_hosts", nil, core.PersistOptions{Version: 1})
-	savedHosts := append([]SavedPairedHost(nil), persistedHosts.GetUntracked()...)
 	persistedSnippets := core.NewPersisted[[]Snippet](cx, "dr.snippets", DefaultSnippets(), core.PersistOptions{Version: 1})
 	savedSnippets := append([]Snippet(nil), persistedSnippets.GetUntracked()...)
 	if len(savedSnippets) == 0 {
@@ -266,16 +245,6 @@ func NewStore(cx *core.Scope, opts Options) *Store {
 		ConnectedHostName: core.NewSignal(cx, "Local"),
 		ConnectionStatus:  core.NewSignal(cx, "connected"),
 
-		PairModalOpen:     core.NewSignal(cx, false),
-		PairingStatus:     core.NewSignalFunc[*protocol.PairingStatus](cx, nil, nil),
-		PairingError:      core.NewSignal(cx, ""),
-		MobileTab:         core.NewSignal(cx, "terminal"),
-		MobilePairBusy:    core.NewSignal(cx, false),
-		MobilePairCode:    core.NewSignal(cx, ""),
-		MobilePairHost:    core.NewSignal(cx, ""),
-		MobilePairError:   core.NewSignal(cx, ""),
-		PairedHosts:       core.NewSignalFunc(cx, savedHosts, nil),
-		persistedHosts:    persistedHosts,
 		SnippetsOpen:      core.NewSignal(cx, false),
 		QuickSelectOpen:   core.NewSignal(cx, false),
 		InspectorOpen:     core.NewSignal(cx, false),
@@ -290,9 +259,6 @@ func NewStore(cx *core.Scope, opts Options) *Store {
 
 		Blocks:            make(map[string]*BlockState),
 		CollapsedSessions: make(map[string]bool),
-		Hosts: []protocol.HostConfig{
-			{HostID: "local", Name: "Local", Kind: "local", Address: "local"},
-		},
 	}
 
 	s.allowRemoteControl.Store(initSettings.AllowRemoteControl)
@@ -319,24 +285,9 @@ func NewStore(cx *core.Scope, opts Options) *Store {
 			blkID := strings.TrimPrefix(id, "dr-block:")
 			s.post(func() {
 				s.FocusBlock(blkID)
-				if !s.isDesktopEnv() {
-					s.MobileTab.Set("terminal")
-				}
 			})
 		}
 	})
-
-	// On phone/mobile viewports without an active remote server connection, land on Devices
-	// pairing hub; if a paired host is already saved (and not in demo/test mode), auto-reconnect.
-	if !s.isDesktopEnv() && !s.IsRemoteConnected() {
-		s.MobileTab.Set("devices")
-		if !s.opts.DemoMode && len(savedHosts) > 0 {
-			h := savedHosts[0]
-			go func() {
-				_ = s.ConnectRemote(h.Endpoint, h.Token, h.Name)
-			}()
-		}
-	}
 
 	cx.Cleanup(func() {
 		s.Close()
@@ -524,7 +475,6 @@ func (s *Store) useBackend(b Backend, hostID string) {
 		ch, unsub := rs.SubscribeEvents()
 		s.unsubEv = unsub
 		go s.consumeRemoteEvents(b, ch)
-		go s.loadRemoteHosts(rs)
 	}
 }
 
@@ -559,38 +509,6 @@ func (s *Store) handleClientPerform(req client.ClientPerformRequest) (any, error
 		s.post(func() { s.Dispatch(req.Action, req.Args) })
 		return map[string]any{"ok": true, "dispatched": req.Action}, nil
 	}
-}
-
-func (s *Store) loadRemoteHosts(rs RemoteSyncer) {
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-	defer cancel()
-	remoteHosts, err := rs.SyncListHosts(ctx)
-	if err != nil || len(remoteHosts) == 0 {
-		return
-	}
-	s.post(func() {
-		seen := map[string]bool{}
-		merged := []protocol.HostConfig{
-			{HostID: "local", Name: "Local", Kind: "local", Address: "local"},
-		}
-		seen["local"] = true
-		for _, h := range remoteHosts {
-			if h.HostID == "" || seen[h.HostID] {
-				continue
-			}
-			seen[h.HostID] = true
-			merged = append(merged, h)
-		}
-		for _, h := range s.Hosts {
-			if h.HostID == "" || seen[h.HostID] {
-				continue
-			}
-			seen[h.HostID] = true
-			merged = append(merged, h)
-		}
-		s.Hosts = merged
-		s.bump()
-	})
 }
 
 func (s *Store) bootstrapFromRemote(rs RemoteSyncer) bool {
@@ -1127,27 +1045,6 @@ func (s *Store) handleRemoteEvent(ev protocol.Event) {
 			_ = json.Unmarshal(ev.Data, &payload)
 		}
 		s.handleBlockExit(ev.BlockID, payload.ExitCode)
-	case protocol.EventPairingRequested:
-		tr := s.Strings()
-		msg := tr.ConfirmPairing
-		if len(ev.Data) > 0 {
-			var req protocol.PendingPairRequest
-			if err := json.Unmarshal(ev.Data, &req); err == nil && req.DeviceName != "" {
-				if req.Code != "" {
-					msg = fmt.Sprintf("%s %s (%s)", tr.PairRequestFrom, req.DeviceName, req.Code)
-				} else {
-					msg = fmt.Sprintf("%s %s", tr.PairRequestFrom, req.DeviceName)
-				}
-			}
-		}
-		s.Notify(msg)
-		s.RefreshPairingStatus()
-	case protocol.EventPairingOpened,
-		protocol.EventPairingConfirmed,
-		protocol.EventPairingRejected,
-		protocol.EventPairingClosed,
-		protocol.EventPairingRemoved:
-		s.RefreshPairingStatus()
 	}
 }
 
@@ -1155,7 +1052,6 @@ func (s *Store) handleRemoteEvent(ev protocol.Event) {
 func (s *Store) Close() {
 	s.closed.Store(true)
 	s.stopAutoReconnect()
-	s.CancelMobilePair()
 	if s.unsubEv != nil {
 		s.unsubEv()
 		s.unsubEv = nil
@@ -1988,36 +1884,6 @@ func (s *Store) ToggleSessionCollapsed(sessionID string) {
 	s.bump()
 }
 
-// AddHost registers a remote host target.
-func (s *Store) AddHost(name, address string) {
-	s.AddHostWithToken(name, address, "")
-}
-
-// AddHostWithToken registers a remote host target with an optional bearer token.
-func (s *Store) AddHostWithToken(name, address, token string) {
-	name = strings.TrimSpace(name)
-	address = strings.TrimSpace(address)
-	token = strings.TrimSpace(token)
-	if address == "" {
-		return
-	}
-	if name == "" {
-		name = address
-	}
-	host := protocol.HostConfig{
-		HostID:  protocol.NewHostID(),
-		Name:    name,
-		Kind:    "remote",
-		Address: address,
-		Token:   token,
-	}
-	s.Hosts = append(s.Hosts, host)
-	s.bump()
-	if rs, ok := s.backend.(RemoteSyncer); ok {
-		go func() { _ = rs.SyncPutHost(context.Background(), host) }()
-	}
-}
-
 // SendQuickReply writes a quick approval/control reply (e.g. "y\r", "n\r", "\x1b", "\x03")
 // directly to the target pane (or active pane when blockID is empty) and informs the detector.
 func (s *Store) SendQuickReply(blockID, payload string) {
@@ -2037,14 +1903,6 @@ func (s *Store) SendQuickReply(blockID, payload string) {
 	s.FocusBlock(blockID)
 }
 
-func (s *Store) setLastRemoteTarget(addr, token, name string) {
-	s.mu.Lock()
-	s.lastRemoteAddr = strings.TrimSpace(addr)
-	s.lastRemoteToken = strings.TrimSpace(token)
-	s.lastRemoteName = strings.TrimSpace(name)
-	s.mu.Unlock()
-}
-
 func (s *Store) stopAutoReconnect() {
 	s.mu.Lock()
 	if s.reconnectCancel != nil {
@@ -2054,25 +1912,14 @@ func (s *Store) stopAutoReconnect() {
 	s.mu.Unlock()
 }
 
+// startAutoReconnect keeps retrying the local DR Terminal server after its
+// connection drops, so panes never stay stranded on [Disconnected].
 func (s *Store) startAutoReconnect() {
-	if s.opts.DemoMode || s.closed.Load() {
+	if s.opts.DemoMode || s.closed.Load() || s.opts.ServerAddr == "" {
 		return
 	}
+	addr, token := s.opts.ServerAddr, s.opts.ServerToken
 	s.mu.Lock()
-	addr := s.lastRemoteAddr
-	token := s.lastRemoteToken
-	name := s.lastRemoteName
-	localUnix := false
-	if addr == "" && s.opts.ServerAddr != "" && strings.HasPrefix(s.opts.ServerAddr, "unix://") {
-		addr = s.opts.ServerAddr
-		token = s.opts.ServerToken
-		name = "Local"
-		localUnix = true
-	}
-	if addr == "" {
-		s.mu.Unlock()
-		return
-	}
 	if s.reconnectCancel != nil {
 		s.reconnectCancel()
 	}
@@ -2092,20 +1939,14 @@ func (s *Store) startAutoReconnect() {
 			if s.closed.Load() {
 				return
 			}
-			if localUnix {
-				if s.reconnectLocalServer(addr, token) == nil {
-					return
-				}
-				continue
-			}
-			if err := s.ConnectRemote(addr, token, name); err == nil {
+			if s.reconnectLocalServer(addr, token) == nil {
 				return
 			}
 		}
 	}()
 }
 
-// reconnectLocalServer restarts the local unix server (when EnsureLocalServer is provided),
+// reconnectLocalServer restarts the local server (when EnsureLocalServer is provided),
 // re-dials it, and restores live terminal streams so panes never stay stranded on [Disconnected].
 func (s *Store) reconnectLocalServer(addr, token string) error {
 	if s.opts.EnsureLocalServer != nil {
@@ -2140,141 +1981,14 @@ func (s *Store) reconnectLocalServer(addr, token string) error {
 	return nil
 }
 
-// ReconnectNow immediately attempts to reconnect to the last remote host or local server.
+// ReconnectNow immediately attempts to reconnect to the local server.
 func (s *Store) ReconnectNow() {
 	s.stopAutoReconnect()
-	s.mu.Lock()
-	addr := s.lastRemoteAddr
-	token := s.lastRemoteToken
-	name := s.lastRemoteName
-	s.mu.Unlock()
-	if addr == "" && s.opts.ServerAddr != "" && strings.HasPrefix(s.opts.ServerAddr, "unix://") {
-		go func() {
-			_ = s.reconnectLocalServer(s.opts.ServerAddr, s.opts.ServerToken)
-		}()
-		return
-	}
-	if addr == "" {
-		hosts := core.Untracked(s.cx, s.PairedHosts.Get)
-		if len(hosts) > 0 {
-			addr, token, name = hosts[0].Endpoint, hosts[0].Token, hosts[0].Name
-		}
-	}
-	if addr == "" {
+	if s.opts.ServerAddr == "" {
 		return
 	}
 	go func() {
-		_ = s.ConnectRemote(addr, token, name)
-	}()
-}
-
-// HasLastRemote reports whether a remote host target is known for one-tap reconnection.
-func (s *Store) HasLastRemote() bool {
-	s.mu.Lock()
-	has := s.lastRemoteAddr != ""
-	s.mu.Unlock()
-	return has || len(core.Untracked(s.cx, s.PairedHosts.Get)) > 0
-}
-
-// RemoveHost removes a non-local host configuration.
-func (s *Store) RemoveHost(hostID string) {
-	if hostID == "local" {
-		return
-	}
-	kept := s.Hosts[:0]
-	for _, h := range s.Hosts {
-		if h.HostID != hostID {
-			kept = append(kept, h)
-		}
-	}
-	s.Hosts = kept
-	if s.ConnectedHostID.Get() == hostID {
-		s.ConnectHost("local")
-	}
-	s.bump()
-	if rs, ok := s.backend.(RemoteSyncer); ok {
-		go func() { _ = rs.SyncRemoveHost(context.Background(), hostID) }()
-	}
-}
-
-// ConnectHost switches the active backend to the selected host (local or remote).
-func (s *Store) ConnectHost(hostID string) {
-	s.stopAutoReconnect()
-	if hostID == "local" {
-		s.setLastRemoteTarget("", "", "")
-		if s.opts.ServerAddr != "" {
-			s.ConnectionStatus.Set("connecting")
-			addr := s.opts.ServerAddr
-			token := s.opts.ServerToken
-			go func() {
-				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				cb, err := DialClientBackend(ctx, addr, token)
-				cancel()
-				s.post(func() {
-					if err == nil {
-						s.useBackend(cb, addr)
-						s.ConnectedHostID.Set("local")
-						s.ConnectedHostName.Set("Local")
-						if !s.bootstrapFromRemote(cb) {
-							s.disposeAllBlocks()
-							s.Sessions = nil
-							s.CreateSession("Main")
-						}
-						s.Notify("Connected to Local")
-						s.bump()
-						return
-					}
-					s.disposeAllBlocks()
-					s.Sessions = nil
-					s.useBackend(NewLocalBackend(s.opts.DemoMode), "local")
-					s.ConnectedHostName.Set("Local")
-					s.CreateSession("Main")
-					s.Notify("Connected to Local")
-					s.bump()
-				})
-			}()
-			return
-		}
-		s.disposeAllBlocks()
-		s.Sessions = nil
-		s.useBackend(NewLocalBackend(s.opts.DemoMode), "local")
-		s.ConnectedHostName.Set("Local")
-		s.CreateSession("Main")
-		s.Notify("Connected to Local")
-		s.bump()
-		return
-	}
-	var target *protocol.HostConfig
-	for i := range s.Hosts {
-		if s.Hosts[i].HostID == hostID {
-			target = &s.Hosts[i]
-			break
-		}
-	}
-	if target == nil {
-		return
-	}
-	s.ConnectionStatus.Set("connecting")
-	addr := target.Address
-	token := target.Token
-	name := target.Name
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		cb, err := DialClientBackend(ctx, addr, token)
-		cancel()
-		s.post(func() {
-			if err != nil {
-				s.ConnectionStatus.Set("disconnected")
-				s.Notify(fmt.Sprintf("Failed to connect to %s: %v", name, err))
-				return
-			}
-			s.setLastRemoteTarget(addr, token, name)
-			s.useBackend(cb, hostID)
-			s.ConnectedHostName.Set(name)
-			_ = s.bootstrapFromRemote(cb)
-			s.Notify("Connected to " + name)
-			s.bump()
-		})
+		_ = s.reconnectLocalServer(s.opts.ServerAddr, s.opts.ServerToken)
 	}()
 }
 
@@ -2353,7 +2067,7 @@ func (s *Store) SyncMatcherHUD() {
 
 // HasModalOpen reports whether Palette, Settings, or Pair Device modal is open.
 func (s *Store) HasModalOpen() bool {
-	return s.PaletteOpen.Get() || s.SettingsOpen.Get() || s.PairModalOpen.Get() ||
+	return s.PaletteOpen.Get() || s.SettingsOpen.Get() ||
 		s.SnippetsOpen.Get() || s.QuickSelectOpen.Get() ||
 		s.RenamingWindowID.Get() != "" || s.RenamingSessionID.Get() != ""
 }

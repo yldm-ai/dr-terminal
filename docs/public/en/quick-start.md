@@ -52,7 +52,7 @@ Use `--socket C:\path\to\dr.sock` or set `DR_SOCKET` when running isolated devel
 
 ### Exposing WebSocket or Connecting over SSH
 
-To let remote clients attach over WebSocket (a server started by the app listens on port **`7502`** by default):
+The app's server listens on the local socket only. To let remote clients attach over WebSocket, run a server with `--ws`:
 
 ```powershell
 # Run a headless server on the local socket + WebSocket (port 7502)

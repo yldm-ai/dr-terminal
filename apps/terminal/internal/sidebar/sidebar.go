@@ -991,7 +991,7 @@ func (v View) renderFooter(cx *core.Scope) core.Node {
 					}),
 				},
 			},
-			// Bottom-right: Activity, Split, Search/Palette, Pair/Network, Inspector
+			// Bottom-right: Activity, Search/Palette
 			core.View{
 				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 2},
 				Children: []core.Node{
@@ -1057,11 +1057,6 @@ func (v View) renderFooter(cx *core.Scope) core.Node {
 						return store.PaletteOpen.Get()
 					}, func() {
 						store.Dispatch("client.palette.toggle", nil)
-					}),
-					quietIconBtn(store, lucide.Globe, tr.PairDevice, "tabbar-pair", func() bool {
-						return store.PairModalOpen.Get()
-					}, func() {
-						store.Dispatch("client.pair_device", nil)
 					}),
 				},
 			},

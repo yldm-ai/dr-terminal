@@ -30,15 +30,11 @@ func (s *Server) dispatchRPC(ctx context.Context, cc *clientConn, msg *protocol.
 	if cc != nil && cc.transport == "tcp" && !cc.authed {
 		if msg.Method != client.MethodBootstrap && msg.Method != "session.bootstrap" {
 			tok := stringArg(params, "token")
-			devID, ok := s.validateAuthToken(tok)
-			if !ok {
+			if !s.validateAuthToken(tok) {
 				return nil, protocol.NewRPCError(protocol.ErrCodePermissionDenied, "authentication token required", nil)
 			}
 			s.mu.Lock()
 			cc.authed = true
-			if devID != "" {
-				cc.deviceID = devID
-			}
 			s.mu.Unlock()
 		}
 	}
@@ -66,22 +62,6 @@ func (s *Server) dispatchRPC(ctx context.Context, cc *clientConn, msg *protocol.
 		return map[string]any{"stopping": true}, nil
 	case client.MethodConfigReload, "server.config_reload":
 		return s.rpcConfigReload()
-
-	// --- Device Pairing ---
-	case client.MethodPairingOpen:
-		return s.rpcPairingOpen(params)
-	case client.MethodPairingStatus:
-		return s.rpcPairingStatus(), nil
-	case client.MethodPairingConfirm:
-		return s.rpcPairingConfirm(params)
-	case client.MethodPairingReject:
-		return s.rpcPairingReject(params)
-	case client.MethodPairingClose:
-		return s.rpcPairingClose(), nil
-	case client.MethodPairingList:
-		return s.rpcPairingList(), nil
-	case client.MethodPairingRemove:
-		return s.rpcPairingRemove(params)
 
 	// --- Session ---
 	case client.MethodBootstrap, "session.bootstrap":
@@ -359,15 +339,11 @@ func (s *Server) rpcConfigReload() (any, error) {
 func (s *Server) rpcBootstrap(cc *clientConn, sessID string, params map[string]any) (*client.BootstrapResult, error) {
 	if cc != nil && cc.transport == "tcp" && !cc.authed {
 		tok := stringArg(params, "token")
-		devID, ok := s.validateAuthToken(tok)
-		if !ok {
+		if !s.validateAuthToken(tok) {
 			return nil, protocol.NewRPCError(protocol.ErrCodePermissionDenied, "invalid authentication token", nil)
 		}
 		s.mu.Lock()
 		cc.authed = true
-		if devID != "" {
-			cc.deviceID = devID
-		}
 		s.mu.Unlock()
 	}
 
@@ -2517,13 +2493,6 @@ func (s *Server) methodDocs() []protocol.MethodDoc {
 		{Name: client.MethodServerStatus, Category: "server", Summary: "Return server health, listeners, and resource counts"},
 		{Name: client.MethodServerVersion, Category: "server", Summary: "Return server build and protocol version"},
 		{Name: client.MethodServerStop, Category: "server", Summary: "Gracefully stop the DR Terminal server daemon"},
-		{Name: client.MethodPairingOpen, Category: "pairing", Summary: "Open a time-bounded QR/code device pairing session"},
-		{Name: client.MethodPairingStatus, Category: "pairing", Summary: "Inspect current pairing window, pending request, and paired devices"},
-		{Name: client.MethodPairingConfirm, Category: "pairing", Summary: "Approve a pending device pairing request and mint its token"},
-		{Name: client.MethodPairingReject, Category: "pairing", Summary: "Reject a pending device pairing request"},
-		{Name: client.MethodPairingClose, Category: "pairing", Summary: "Close any open device pairing session"},
-		{Name: client.MethodPairingList, Category: "pairing", Summary: "List paired remote devices"},
-		{Name: client.MethodPairingRemove, Category: "pairing", Summary: "Revoke a paired device token and disconnect its live sessions"},
 		{Name: client.MethodConfigReload, Category: "config", Summary: "Reload Lua configuration from disk"},
 		{Name: client.MethodBootstrap, Category: "session", Summary: "Initialize client connection, keymap, and active session"},
 		{Name: client.MethodSessionList, Category: "session", Summary: "List all active sessions"},

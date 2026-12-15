@@ -90,6 +90,37 @@ type Strings struct {
 	CatHosts         string
 	CatKeybindings   string
 
+	// Fonts & cursor effects
+	CatCursor             string
+	FontFamilyLatin       string
+	FontFamilyCJK         string
+	FontSystemMono        string
+	FontSystemFallback    string
+	FontRecommended       string
+	FontAllInstalled      string
+	FontCustomHint        string
+	FontMonospaced        string
+	FontNotInstalled      string
+	FontPreview           string
+	CursorAnimation       string
+	CursorAnimationLength string
+	CursorTrailSize       string
+	CursorSmoothBlink     string
+	CursorVfxMode         string
+	CursorVfxOpacity      string
+	ParticleLifetime      string
+	ParticleDensity       string
+	ParticleSpeed         string
+	VfxNone               string
+	VfxRailgun            string
+	VfxTorpedo            string
+	VfxPixieDust          string
+	VfxSonicBoom          string
+	VfxRipple             string
+	VfxWireframe          string
+	ResetDefaults         string
+	CursorFXHint          string
+
 	// Settings labels
 	ColorScheme         string
 	SchemeSystem        string
@@ -370,12 +401,41 @@ var en = Strings{
 	GroupThemes:        "Themes",
 	NoResults:          "No matches",
 
-	CatInterface:     "Interface",
-	CatThemes:        "Themes",
-	CatTerminal:      "Terminal",
-	CatNotifications: "Notifications",
-	CatHosts:         "Hosts",
-	CatKeybindings:   "Keybindings",
+	CatInterface:          "Interface",
+	CatThemes:             "Themes",
+	CatTerminal:           "Terminal",
+	CatNotifications:      "Notifications",
+	CatHosts:              "Hosts",
+	CatKeybindings:        "Keybindings",
+	CatCursor:             "Cursor",
+	FontFamilyLatin:       "English Font",
+	FontFamilyCJK:         "Chinese Font",
+	FontSystemMono:        "System Monospace",
+	FontSystemFallback:    "System Fallback",
+	FontRecommended:       "Recommended",
+	FontAllInstalled:      "All Installed Fonts",
+	FontCustomHint:        "Type a font name and press Enter",
+	FontMonospaced:        "Monospaced Fonts",
+	FontNotInstalled:      "Font %q is not installed; the terminal falls back to another font",
+	FontPreview:           "Preview",
+	CursorAnimation:       "Cursor Animation",
+	CursorAnimationLength: "Animation Length",
+	CursorTrailSize:       "Trail Size",
+	CursorSmoothBlink:     "Smooth Blink",
+	CursorVfxMode:         "Particle Effect",
+	CursorVfxOpacity:      "Effect Opacity",
+	ParticleLifetime:      "Particle Lifetime",
+	ParticleDensity:       "Particle Density",
+	ParticleSpeed:         "Particle Speed",
+	VfxNone:               "None",
+	VfxRailgun:            "Railgun",
+	VfxTorpedo:            "Torpedo",
+	VfxPixieDust:          "Pixie Dust",
+	VfxSonicBoom:          "Sonic Boom",
+	VfxRipple:             "Ripple",
+	VfxWireframe:          "Wireframe",
+	ResetDefaults:         "Reset to Defaults",
+	CursorFXHint:          "The cursor glides between cells and leaves particles behind, like Ndx and Neovide.",
 
 	ColorScheme:         "Appearance",
 	SchemeSystem:        "System",
@@ -650,12 +710,41 @@ var zh = Strings{
 	GroupThemes:        "主题",
 	NoResults:          "无匹配项",
 
-	CatInterface:     "界面",
-	CatThemes:        "主题",
-	CatTerminal:      "终端",
-	CatNotifications: "通知",
-	CatHosts:         "主机",
-	CatKeybindings:   "快捷键",
+	CatInterface:          "界面",
+	CatThemes:             "主题",
+	CatTerminal:           "终端",
+	CatNotifications:      "通知",
+	CatHosts:              "主机",
+	CatKeybindings:        "快捷键",
+	CatCursor:             "光标",
+	FontFamilyLatin:       "英文字体",
+	FontFamilyCJK:         "中文字体",
+	FontSystemMono:        "系统等宽字体",
+	FontSystemFallback:    "系统默认回退",
+	FontRecommended:       "推荐",
+	FontAllInstalled:      "全部已安装字体",
+	FontCustomHint:        "输入字体名称后按回车",
+	FontMonospaced:        "等宽字体",
+	FontNotInstalled:      "未找到已安装的字体 %q，终端会改用其他字体",
+	FontPreview:           "预览",
+	CursorAnimation:       "光标动画",
+	CursorAnimationLength: "动画时长",
+	CursorTrailSize:       "拖尾长度",
+	CursorSmoothBlink:     "平滑闪烁",
+	CursorVfxMode:         "粒子效果",
+	CursorVfxOpacity:      "效果不透明度",
+	ParticleLifetime:      "粒子寿命",
+	ParticleDensity:       "粒子密度",
+	ParticleSpeed:         "粒子速度",
+	VfxNone:               "无",
+	VfxRailgun:            "轨道炮",
+	VfxTorpedo:            "鱼雷",
+	VfxPixieDust:          "精灵尘",
+	VfxSonicBoom:          "音爆",
+	VfxRipple:             "涟漪",
+	VfxWireframe:          "线框",
+	ResetDefaults:         "恢复默认",
+	CursorFXHint:          "光标在字符间平滑滑动并留下粒子，效果与 Ndx / Neovide 一致。",
 
 	ColorScheme:         "外观模式",
 	SchemeSystem:        "跟随系统",

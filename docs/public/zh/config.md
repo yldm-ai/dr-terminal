@@ -28,10 +28,22 @@ description: 使用 Lua 5.1 编写 init.lua——配置实时生效选项、和�
 dr.setting("color_scheme", "dark")          -- "dark"、"light" 或 "system"
 dr.setting("dark_theme", "TokyoNight")
 dr.setting("light_theme", "GitHub Light Default")
-dr.setting("font_family", "JetBrains Mono")
+dr.setting("font_family", "JetBrains Mono")      -- 英文字体
+dr.setting("cjk_font_family", "Microsoft YaHei") -- 中文字体（英文字体缺少的字符）
 dr.setting("font_size", 13.5)               -- 9..32
 dr.setting("cursor_style", "bar")           -- "block"、"bar" 或 "underline"
 dr.setting("cursor_blink", true)
+
+-- 光标动画与粒子效果（与 Ndx / Neovide 一致；设置 → 光标）
+dr.setting("cursor_animation", true)
+dr.setting("cursor_animation_length", 0.15)    -- 秒
+dr.setting("cursor_trail_size", 1.0)           -- 0..1
+dr.setting("cursor_smooth_blink", false)
+dr.setting("cursor_vfx_mode", "railgun")       -- ""、railgun、torpedo、pixiedust、sonicboom、ripple、wireframe
+dr.setting("cursor_vfx_opacity", 200)          -- 0..255
+dr.setting("cursor_vfx_particle_lifetime", 0.5) -- 秒
+dr.setting("cursor_vfx_particle_density", 0.7)
+dr.setting("cursor_vfx_particle_speed", 10)
 dr.setting("pane_headers", "auto")          -- "auto"、"always" 或 "never"
 dr.setting("scrollback_mb", 10)             -- 1..256
 

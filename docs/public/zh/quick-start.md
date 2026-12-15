@@ -52,7 +52,7 @@ dr server status
 
 ### 开启 WebSocket 或通过 SSH 远程接入
 
-如需让远程客户端通过 WebSocket 接入（由应用启动的服务端默认监听 **`7502`** 端口）：
+应用启动的服务端只监听本地套接字。如需让远程客户端通过 WebSocket 接入，请以 `--ws` 运行服务端：
 
 ```powershell
 # 前台运行无头服务端，同时监听本地套接字与 WebSocket（端口 7502）

@@ -321,10 +321,10 @@ List server, Lua config, block, and client (`-C`) actions with their description
 dr actions --json
 ```
 
-## Daemon, Pairing, Config & Utilities
+## Daemon, Config & Utilities
 
 ### `dr server`
-Manage the persistent DR Terminal daemon (`run`, `start`, `status`, `logs`, `stop [--if-idle]`, `stdio`, `pair`, `install`).
+Manage the persistent DR Terminal daemon (`run`, `start`, `status`, `logs`, `stop [--if-idle]`, `stdio`, `install`).
 
 `dr server install ssh://USER@HOST [--label NAME] [--binary PATH] [--dry-run]` probes the remote host with `uname`, uploads a `dr` binary to `~/.local/bin/dr` on that host, starts `dr server start --daemon`, and registers the host shortcut locally. The remote host needs a POSIX shell; use `--binary` to upload a `dr` built for that host.
 
@@ -335,17 +335,6 @@ dr server logs -n 100
 dr server stop --if-idle
 dr server install ssh://ops@10.0.4.12 --label prod
 dr server install ssh://ops@10.0.4.12 --dry-run
-```
-
-### `dr pair`
-Manage WebSocket device pairing with a pairing code and 6-digit verification (`open`, `status`, `confirm`, `reject`, `close`, `ls`/`list`, `remove`/`rm`). Also accessible as `dr server pair`.
-
-```bash
-dr pair open --ttl 5m
-dr pair status
-dr pair confirm
-dr pair ls
-dr pair remove <device-id>
 ```
 
 ### `dr config`

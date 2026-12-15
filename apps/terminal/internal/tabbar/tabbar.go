@@ -428,18 +428,13 @@ func (v View) Render(cx *core.Scope) core.Node {
 						},
 					},
 
-					// Minimalist right cluster: 4 quiet non-redundant actions (Split, Pair, Palette, Inspector)
+					// Minimalist right cluster: 3 quiet non-redundant actions (Split, Palette, Inspector)
 					core.View{
 						Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
 						Style:   core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 2, FlexShrink: core.NoShrink},
 						Children: []core.Node{
 							toolBtn(store, lucide.Columns2, store.Strings().SplitRight, "toolbar-split-right", nil, func() {
 								store.Dispatch("pane.split", map[string]any{"direction": "right"})
-							}),
-							toolBtn(store, lucide.Smartphone, store.Strings().PairDevice, "tabbar-pair", func() bool {
-								return store.PairModalOpen.Get()
-							}, func() {
-								store.Dispatch("client.pair_device", nil)
 							}),
 							toolBtn(store, lucide.Search, store.Strings().CommandPalette, "toolbar-palette", func() bool {
 								return store.PaletteOpen.Get()

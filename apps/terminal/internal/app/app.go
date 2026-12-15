@@ -9,9 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/inspector"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/keyengine"
-	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/mobileui"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/motion"
-	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/pairing"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/palette"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/quickselect"
 	"github.com/yldm-ai/dr-terminal/apps/terminal/internal/settings"
@@ -43,13 +41,6 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 		if onStore != nil {
 			onStore(store)
 		}
-
-		// Handle dr-terminal://pair?... deep links (e.g. from mobile camera QR scans).
-		cx.OnOpenLinks(func(links []string) {
-			for _, l := range links {
-				store.HandleOpenLink(l)
-			}
-		})
 
 		// Handle files opened via Finder/Dock into built-in Markdown/File viewer split panes.
 		desktop.OnOpenFiles(cx, func(paths []string) {
@@ -220,238 +211,232 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 				// Global key chord / modal engine binder
 				keyengine.Binder{Store: store},
 
-				// Mobile (iOS/Android/Phone) shell vs Desktop shell
-				core.Show{
-					When: func() bool { return !cx.Env().Desktop() },
-					Then: func(cx *core.Scope) core.Node {
-						return mobileui.View{Store: store}
-					},
-					Else: func(cx *core.Scope) core.Node {
-						return core.View{
-							OnMouseMove: func(ev core.MouseEvent) {
-								if !sidebarDragging.Get() {
-									return
-								}
-								nextW := dragStartW + float64(ev.PagePosition.X-dragStartX)
-								store.SetSidebarWidth(nextW, false)
-							},
-							OnPressUp: func(core.PressEvent) {
-								if sidebarDragging.Get() {
-									sidebarDragging.Set(false)
-									store.SetSidebarWidth(store.SidebarWidth.Get(), true)
-								}
-							},
-							Style: core.Style{
-								Direction:  core.Row,
-								FlexGrow:   1,
-								FlexShrink: core.Shrink(1),
-								MinHeight:  core.Pt(0),
-								Position:   core.Relative,
-							},
-							Children: []core.Node{
-								// Smoothly sliding docked sidebar slot over macOS vibrancy chrome
-								core.Show{
-									When: sidebarMounted.Get,
-									Then: func(cx *core.Scope) core.Node {
-										return core.View{
-											StyleFunc: func() core.Style {
-												rev := sidebarReveal.Get()
-												w := store.SidebarWidth.Get()
-												if w < 180 {
-													w = 224
-												}
-												return core.Style{
-													Width:      core.Pt(core.Points(w * rev)),
-													Height:     core.Pct(100),
-													FlexShrink: core.NoShrink,
-													Overflow:   core.Hidden,
-													Opacity:    core.Alpha(float32(min(1, rev*1.25))),
-												}
-											},
-											Children: []core.Node{
-												core.View{
-													StyleFunc: func() core.Style {
-														rev := sidebarReveal.Get()
-														w := store.SidebarWidth.Get()
-														if w < 180 {
-															w = 224
-														}
-														return core.Style{
-															Width:     core.Pt(core.Points(w)),
-															Height:    core.Pct(100),
-															Transform: core.Transform{TranslateX: core.Points(-(1 - rev) * 20)},
-														}
-													},
-													Children: []core.Node{
-														sidebar.View{Store: store, Overlay: false, Vibrancy: hasVibrancy()},
-													},
-												},
-											},
-										}
-									},
-								},
-								// Full-bleed edge-to-edge terminal canvas (Rex craft):
-								// Zero top tabbar, zero outer inset gap — 100% height belongs to the terminal.
-								core.View{
-									StyleFunc: func() core.Style {
-										p := store.Palette()
-										rev := sidebarReveal.Get()
-										var leftBorder core.Points
-										if rev > 0.05 {
-											leftBorder = 1
-										}
-										return core.Style{
-											FlexGrow:     1,
-											FlexShrink:   core.Shrink(1),
-											MinWidth:     core.Pt(0),
-											MinHeight:    core.Pt(0),
-											Position:     core.Relative,
-											Overflow:     core.Hidden,
-											Background:   p.TermBG,
-											Padding:      core.Edges{Top: core.Points(36 * (1 - rev))},
-											Borders:      core.Edges{Left: leftBorder},
-											BorderColors: core.EdgeColors{Left: p.Hairline},
-										}
-									},
-									Children: []core.Node{
-										core.View{
-											Style: core.Style{
-												Direction:  core.Row,
-												FlexGrow:   1,
-												FlexShrink: core.Shrink(1),
-												MinWidth:   core.Pt(0),
-												MinHeight:  core.Pt(0),
-												Position:   core.Relative,
+				// Desktop shell
+				func() core.Node {
+					return core.View{
+						OnMouseMove: func(ev core.MouseEvent) {
+							if !sidebarDragging.Get() {
+								return
+							}
+							nextW := dragStartW + float64(ev.PagePosition.X-dragStartX)
+							store.SetSidebarWidth(nextW, false)
+						},
+						OnPressUp: func(core.PressEvent) {
+							if sidebarDragging.Get() {
+								sidebarDragging.Set(false)
+								store.SetSidebarWidth(store.SidebarWidth.Get(), true)
+							}
+						},
+						Style: core.Style{
+							Direction:  core.Row,
+							FlexGrow:   1,
+							FlexShrink: core.Shrink(1),
+							MinHeight:  core.Pt(0),
+							Position:   core.Relative,
+						},
+						Children: []core.Node{
+							// Smoothly sliding docked sidebar slot over macOS vibrancy chrome
+							core.Show{
+								When: sidebarMounted.Get,
+								Then: func(cx *core.Scope) core.Node {
+									return core.View{
+										StyleFunc: func() core.Style {
+											rev := sidebarReveal.Get()
+											w := store.SidebarWidth.Get()
+											if w < 180 {
+												w = 224
+											}
+											return core.Style{
+												Width:      core.Pt(core.Points(w * rev)),
+												Height:     core.Pct(100),
+												FlexShrink: core.NoShrink,
 												Overflow:   core.Hidden,
-											},
-											Children: []core.Node{
-												workspace.View{Store: store},
-												// Animated Terminal Inspector docked right drawer (no overlap with panes or broadcast bar)
-												core.Presence{
-													When: store.InspectorOpen.Get,
-													Then: func(cx *core.Scope) core.Node {
-														return inspector.View{Store: store}
-													},
+												Opacity:    core.Alpha(float32(min(1, rev*1.25))),
+											}
+										},
+										Children: []core.Node{
+											core.View{
+												StyleFunc: func() core.Style {
+													rev := sidebarReveal.Get()
+													w := store.SidebarWidth.Get()
+													if w < 180 {
+														w = 224
+													}
+													return core.Style{
+														Width:     core.Pt(core.Points(w)),
+														Height:    core.Pct(100),
+														Transform: core.Transform{TranslateX: core.Points(-(1 - rev) * 20)},
+													}
+												},
+												Children: []core.Node{
+													sidebar.View{Store: store, Overlay: false, Vibrancy: hasVibrancy()},
 												},
 											},
 										},
-										statusbar.View{Store: store},
-										// Docked sidebar drag-to-resize handle along the left edge of the terminal canvas
-										core.Show{
-											When: func() bool { return sidebarReveal.Get() > 0.95 },
-											Then: func(cx *core.Scope) core.Node {
-												return core.View{
-													TestID: "sidebar-resize-handle",
-													OnPressDown: func(ev core.PressEvent) {
-														now := time.Now()
-														if now.Sub(lastResizeTapAt) < 350*time.Millisecond {
-															lastResizeTapAt = time.Time{}
-															store.SetSidebarWidth(state.DefaultSidebarWidth, true)
-															return
-														}
-														lastResizeTapAt = now
-														dragStartX = ev.PagePosition.X
-														dragStartW = store.SidebarWidth.Get()
-														sidebarDragging.Set(true)
-													},
-													OnPressUp: func(core.PressEvent) {
-														if sidebarDragging.Get() {
-															sidebarDragging.Set(false)
-															store.SetSidebarWidth(store.SidebarWidth.Get(), true)
-														}
-													},
-													StyleFunc: func() core.Style {
-														p := store.Palette()
-														bg := core.RGBA(0, 0)
-														if sidebarDragging.Get() {
-															bg = p.Accent
-														}
-														return core.Style{
-															Position:   core.Absolute,
-															Left:       core.Pt(-2),
-															Top:        core.Pt(0),
-															Bottom:     core.Pt(0),
-															Width:      core.Pt(5),
-															ZIndex:     25,
-															Cursor:     core.CursorColResize,
-															Background: bg,
-															Transition: motion.FastTransition,
-															Hover:      &core.Style{Background: p.PaneBorder},
-														}
-													},
-												}
-											},
+									}
+								},
+							},
+							// Full-bleed edge-to-edge terminal canvas (Rex craft):
+							// Zero top tabbar, zero outer inset gap — 100% height belongs to the terminal.
+							core.View{
+								StyleFunc: func() core.Style {
+									p := store.Palette()
+									rev := sidebarReveal.Get()
+									var leftBorder core.Points
+									if rev > 0.05 {
+										leftBorder = 1
+									}
+									return core.Style{
+										FlexGrow:     1,
+										FlexShrink:   core.Shrink(1),
+										MinWidth:     core.Pt(0),
+										MinHeight:    core.Pt(0),
+										Position:     core.Relative,
+										Overflow:     core.Hidden,
+										Background:   p.TermBG,
+										Padding:      core.Edges{Top: core.Points(36 * (1 - rev))},
+										Borders:      core.Edges{Left: leftBorder},
+										BorderColors: core.EdgeColors{Left: p.Hairline},
+									}
+								},
+								Children: []core.Node{
+									core.View{
+										Style: core.Style{
+											Direction:  core.Row,
+											FlexGrow:   1,
+											FlexShrink: core.Shrink(1),
+											MinWidth:   core.Pt(0),
+											MinHeight:  core.Pt(0),
+											Position:   core.Relative,
+											Overflow:   core.Hidden,
 										},
-										// Subtle top window-drag strip over full-bleed canvas
-										core.View{
-											Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
-											Style: core.Style{
-												Position: core.Absolute,
-												Top:      core.Pt(0),
-												Left:     core.Pt(0),
-												Right:    core.Pt(0),
-												Height:   core.Pt(10),
-												ZIndex:   15,
-											},
-										},
-										// Floating sidebar reopen button ONLY when sidebar is collapsed
-										core.Show{
-											When: func() bool {
-												return !store.SidebarOpen.Get() || isNarrow()
-											},
-											Then: func(cx *core.Scope) core.Node {
-												return core.View{
-													TestID:  "toolbar-sidebar-toggle",
-													Label:   store.Strings().ToggleSidebar,
-													Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
-													OnPress: func(core.PressEvent) {
-														store.Dispatch("client.sidebar.toggle", nil)
-													},
-													StyleFunc: func() core.Style {
-														p := store.Palette()
-														left := core.Points(12)
-														if desktop.IsAvailable(cx) {
-															if tb := desktop.TitleBar(cx); tb.Left > 0 {
-																left = tb.Left + 10
-															}
-														}
-														return core.Style{
-															Position:       core.Absolute,
-															Top:            core.Pt(5),
-															Left:           core.Pt(left),
-															ZIndex:         30,
-															Width:          core.Pt(26),
-															Height:         core.Pt(26),
-															CornerRadius:   7,
-															BorderCurve:    core.BorderCurveContinuous,
-															AlignItems:     core.AlignCenter,
-															JustifyContent: core.JustifyCenter,
-															Opacity:        core.Alpha(0.65),
-															Cursor:         core.CursorPointer,
-															Transition:     motion.HoverTransition,
-															Hover:          &core.Style{Background: p.HoverBG, Opacity: core.Alpha(1)},
-															Active:         motion.PressScale(),
-														}
-													},
-													Children: []core.Node{
-														ui.Icon(lucide.PanelLeft, 13.5, func() core.Color { return store.Palette().TextMuted }),
-													},
-												}
+										Children: []core.Node{
+											workspace.View{Store: store},
+											// Animated Terminal Inspector docked right drawer (no overlap with panes or broadcast bar)
+											core.Presence{
+												When: store.InspectorOpen.Get,
+												Then: func(cx *core.Scope) core.Node {
+													return inspector.View{Store: store}
+												},
 											},
 										},
 									},
-								},
-								// Animated overlay drawer sidebar on narrow desktop viewports
-								core.Presence{
-									When: func() bool { return store.SidebarOpen.Get() && isNarrow() },
-									Then: func(cx *core.Scope) core.Node {
-										return sidebar.View{Store: store, Overlay: true, Vibrancy: false}
+									statusbar.View{Store: store},
+									// Docked sidebar drag-to-resize handle along the left edge of the terminal canvas
+									core.Show{
+										When: func() bool { return sidebarReveal.Get() > 0.95 },
+										Then: func(cx *core.Scope) core.Node {
+											return core.View{
+												TestID: "sidebar-resize-handle",
+												OnPressDown: func(ev core.PressEvent) {
+													now := time.Now()
+													if now.Sub(lastResizeTapAt) < 350*time.Millisecond {
+														lastResizeTapAt = time.Time{}
+														store.SetSidebarWidth(state.DefaultSidebarWidth, true)
+														return
+													}
+													lastResizeTapAt = now
+													dragStartX = ev.PagePosition.X
+													dragStartW = store.SidebarWidth.Get()
+													sidebarDragging.Set(true)
+												},
+												OnPressUp: func(core.PressEvent) {
+													if sidebarDragging.Get() {
+														sidebarDragging.Set(false)
+														store.SetSidebarWidth(store.SidebarWidth.Get(), true)
+													}
+												},
+												StyleFunc: func() core.Style {
+													p := store.Palette()
+													bg := core.RGBA(0, 0)
+													if sidebarDragging.Get() {
+														bg = p.Accent
+													}
+													return core.Style{
+														Position:   core.Absolute,
+														Left:       core.Pt(-2),
+														Top:        core.Pt(0),
+														Bottom:     core.Pt(0),
+														Width:      core.Pt(5),
+														ZIndex:     25,
+														Cursor:     core.CursorColResize,
+														Background: bg,
+														Transition: motion.FastTransition,
+														Hover:      &core.Style{Background: p.PaneBorder},
+													}
+												},
+											}
+										},
+									},
+									// Subtle top window-drag strip over full-bleed canvas
+									core.View{
+										Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
+										Style: core.Style{
+											Position: core.Absolute,
+											Top:      core.Pt(0),
+											Left:     core.Pt(0),
+											Right:    core.Pt(0),
+											Height:   core.Pt(10),
+											ZIndex:   15,
+										},
+									},
+									// Floating sidebar reopen button ONLY when sidebar is collapsed
+									core.Show{
+										When: func() bool {
+											return !store.SidebarOpen.Get() || isNarrow()
+										},
+										Then: func(cx *core.Scope) core.Node {
+											return core.View{
+												TestID:  "toolbar-sidebar-toggle",
+												Label:   store.Strings().ToggleSidebar,
+												Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOff},
+												OnPress: func(core.PressEvent) {
+													store.Dispatch("client.sidebar.toggle", nil)
+												},
+												StyleFunc: func() core.Style {
+													p := store.Palette()
+													left := core.Points(12)
+													if desktop.IsAvailable(cx) {
+														if tb := desktop.TitleBar(cx); tb.Left > 0 {
+															left = tb.Left + 10
+														}
+													}
+													return core.Style{
+														Position:       core.Absolute,
+														Top:            core.Pt(5),
+														Left:           core.Pt(left),
+														ZIndex:         30,
+														Width:          core.Pt(26),
+														Height:         core.Pt(26),
+														CornerRadius:   7,
+														BorderCurve:    core.BorderCurveContinuous,
+														AlignItems:     core.AlignCenter,
+														JustifyContent: core.JustifyCenter,
+														Opacity:        core.Alpha(0.65),
+														Cursor:         core.CursorPointer,
+														Transition:     motion.HoverTransition,
+														Hover:          &core.Style{Background: p.HoverBG, Opacity: core.Alpha(1)},
+														Active:         motion.PressScale(),
+													}
+												},
+												Children: []core.Node{
+													ui.Icon(lucide.PanelLeft, 13.5, func() core.Color { return store.Palette().TextMuted }),
+												},
+											}
+										},
 									},
 								},
 							},
-						}
-					},
-				},
+							// Animated overlay drawer sidebar on narrow desktop viewports
+							core.Presence{
+								When: func() bool { return store.SidebarOpen.Get() && isNarrow() },
+								Then: func(cx *core.Scope) core.Node {
+									return sidebar.View{Store: store, Overlay: true, Vibrancy: false}
+								},
+							},
+						},
+					}
+				}(),
 
 				// Key Sequence Hints & Mode HUD
 				keyengine.HUD{Store: store},
@@ -471,9 +456,6 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 						return settings.View{Store: store}
 					},
 				},
-
-				// Animated Desktop QR Pairing modal
-				pairing.Modal{Store: store},
 
 				// Animated Command Snippets & Workflows modal
 				core.Presence{
@@ -552,7 +534,6 @@ func installMenuBar(cx *core.Scope, store *state.Store) {
 				{Role: desktop.MenuAbout},
 				{Separator: true},
 				{Label: tr.Settings, Shortcut: "mod+,", OnSelect: func() { store.Dispatch("client.settings", nil) }},
-				{Label: tr.PairMobileDevice + "…", OnSelect: func() { store.Dispatch("client.pair_device", nil) }},
 				{Label: tr.ReloadConfig, OnSelect: func() { store.Dispatch("client.config.reload", nil) }},
 				{Separator: true},
 				{Role: desktop.MenuHide},
@@ -656,6 +637,5 @@ func installDockMenu(cx *core.Scope, store *state.Store) {
 	desktop.SetDockMenu(cx, []desktop.MenuItem{
 		{Label: tr.MenuNewWindow, OnSelect: func() { store.Dispatch("client.window.new", nil) }},
 		{Label: tr.NewTab, OnSelect: func() { store.Dispatch("client.tab.new", nil) }},
-		{Label: tr.PairMobileDevice + "…", OnSelect: func() { store.Dispatch("client.pair_device", nil) }},
 	})
 }

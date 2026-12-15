@@ -321,10 +321,10 @@ dr api session.list '{}'
 dr actions --json
 ```
 
-## 服务端、配对、配置与工具
+## 服务端、配置与工具
 
 ### `dr server`
-管理持久化水杉终端守护进程（`run`、`start`、`status`、`logs`、`stop [--if-idle]`、`stdio`、`pair`、`install`）。
+管理持久化水杉终端守护进程（`run`、`start`、`status`、`logs`、`stop [--if-idle]`、`stdio`、`install`）。
 
 `dr server install ssh://USER@HOST [--label NAME] [--binary PATH] [--dry-run]` 用 `uname` 探测远端平台、将 `dr` 二进制上传到远端的 `~/.local/bin/dr`、执行 `dr server start --daemon` 启动远端服务并在本地注册主机快捷方式。远端主机需要 POSIX Shell；请用 `--binary` 上传为该主机编译的 `dr`。
 
@@ -335,17 +335,6 @@ dr server logs -n 100
 dr server stop --if-idle
 dr server install ssh://ops@10.0.4.12 --label prod
 dr server install ssh://ops@10.0.4.12 --dry-run
-```
-
-### `dr pair`
-通过配对码与 6 位验证码管理 WebSocket 设备配对（`open`、`status`、`confirm`、`reject`、`close`、`ls`/`list`、`remove`/`rm`），也可通过 `dr server pair` 调用。
-
-```bash
-dr pair open --ttl 5m
-dr pair status
-dr pair confirm
-dr pair ls
-dr pair remove <device-id>
 ```
 
 ### `dr config`

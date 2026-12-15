@@ -9,12 +9,12 @@ description: 深入解析水杉终端的服务端-客户端架构、base/termina
 
 | 模块 | 职责 |
 | --- | --- |
-| `pkg/protocol` | JSON-RPC 2.0 控制协议、分帧二进制流（`dr.terminal.mirror.v1`、`dr.data.bytes.v1`）、配对结构以及水杉终端 Schema 类型定义 |
+| `pkg/protocol` | JSON-RPC 2.0 控制协议、分帧二进制流（`dr.terminal.mirror.v1`、`dr.data.bytes.v1`）以及水杉终端 Schema 类型定义 |
 | `pkg/layout` | 二分分屏树布局引擎、浮动悬浮图层、缩放状态与几何计算 |
 | `pkg/osc` | 流式 OSC 解析器，覆盖 OSC 7501（程序状态）、OSC 7577（续跑记录）、OSC 9 / 9;4 / 777（通知与进度）、OSC 52（剪贴板）、OSC 7（工作目录）与 OSC 0/2（标题） |
 | `pkg/agent` | 8 款 AI 编程 Agent 零配置实时检测器、多信号状态融合以及 Claude Code / Codex / Gemini CLI 的幂等 Hook 安装器 |
 | `pkg/config` | 沙箱化 Lua 5.1 配置引擎（`init.lua`、和弦前缀树、独占模式、自定义动作与 Ghostty 主题加载器） |
-| `pkg/server` | 持久化水杉终端守护进程：PTY 生命周期、`base/terminal.Mirror` 镜像中心、Block Creators（`dr.terminal.shell`、`dr.fs`、`dr.tunnel.dial`、`dr.tunnel.listen`、`dr.onboarding`）、事件总线、设备配对、端口转发、文件传输、关闭撤销与焦点历史 |
+| `pkg/server` | 持久化水杉终端守护进程：PTY 生命周期、`base/terminal.Mirror` 镜像中心、Block Creators（`dr.terminal.shell`、`dr.fs`、`dr.tunnel.dial`、`dr.tunnel.listen`、`dr.onboarding`）、事件总线、端口转发、文件传输、关闭撤销与焦点历史 |
 | `pkg/client` | 多传输客户端（本地套接字、TCP、WebSocket、OpenSSH stdio 桥接）以及对接 `base/terminal.Options.Conn` 的 `MirrorConn` 适配器 |
 | `pkg/cli` 与 `cmd/dr` | 统一 CLI 工具与无头服务端二进制 |
 | `apps/terminal` | 基于 NSGo 构建的 Windows 原生 GUI 应用 |
@@ -27,7 +27,7 @@ description: 深入解析水杉终端的服务端-客户端架构、base/termina
    - `pkg/osc` 流式解析器与 `pkg/agent.Detector`（融合多路信号提取状态、进度、续跑记录、目录、标题与通知，向事件总线发布 `block.status_changed`、`block.notification`、`block.resume_recorded` 等事件）；
    - 终端状态镜像（维护屏幕网格、回滚缓冲区、光标模式与脏区域增量）。
 2. **分帧二进制传输（`pkg/protocol`）**：单条可靠传输连接复用为两类逻辑通道：
-   - **控制通道**：承载 JSON-RPC 2.0 请求、响应与实时事件推送（`session.*`、`window.*`、`block.*`、`layout.*`、`tunnel.*`、`fs.*`、`pairing.*`）。
+   - **控制通道**：承载 JSON-RPC 2.0 请求、响应与实时事件推送（`session.*`、`window.*`、`block.*`、`layout.*`、`tunnel.*`、`fs.*`）。
    - **数据 / 镜像通道**：按附着窗格隔离的分帧二进制流，传输终端镜像快照、增量差异帧、键盘输入与窗口尺寸变更事件。
 3. **客户端 `MirrorConn` 适配器（`pkg/client`）**：NSGo 图形界面将 `pkg/client.MirrorConn` 直接挂载到 `base/terminal.Options.Conn`。客户端重新附着到运行中的会话时（例如关闭窗口后再次打开），服务端立刻下发完整镜像快照，首帧即可还原屏幕与回滚历史。
 
@@ -41,7 +41,7 @@ description: 深入解析水杉终端的服务端-客户端架构、base/termina
                                 │ 分帧二进制流 + JSON-RPC 2.0
           ┌─────────────────────┼─────────────────────┐
           ▼                     ▼                     ▼
-   本地套接字 / TCP      OpenSSH Stdio 桥接       WebSocket (:7502)
+   本地套接字 / TCP      OpenSSH Stdio 桥接       WebSocket (--ws)
           │             (ssh -T ... stdio)        (Bearer Token)
           ▼                     ▼                     ▼
    水杉终端应用           远程 CLI 与 GUI           远程客户端
@@ -54,7 +54,7 @@ description: 深入解析水杉终端的服务端-客户端架构、base/termina
 
 - **本地套接字**：同一台机器上应用与 `dr` CLI 的默认通道。服务端监听套接字文件 `%LocalAppData%\dr-terminal\server.sock`（可通过 `--socket` 或 `DR_SOCKET` 覆盖）。
 - **TCP**：适合局域网、Tailscale 或 WireGuard 内网直连。
-- **WebSocket（`ws://` / `wss://`）**：供远程客户端接入（应用启动的服务端默认监听 `7502` 端口），支持配对签发的单设备 Bearer Token 或静态令牌鉴权，也可穿透 HTTPS 反向代理。
+- **WebSocket（`ws://` / `wss://`）**：供远程客户端接入（默认关闭，需以 `--ws` 启动服务端才会监听），支持静态 Bearer Token 鉴权，也可穿透 HTTPS 反向代理。
 - **SSH（`ssh://[user@]host[:port]`）**：通过系统 OpenSSH 客户端建立 stdio 桥接（`ssh -T [user@]host dr server stdio`），原生复用 `~/.ssh/config`、`ProxyJump`、`ssh-agent` 与硬件密钥，在同一条 SSH 连接上复用终端镜像、`dr cp` 文件传输与 `dr forward` 端口转发。
 
 ## 二分分屏树与浮动图层

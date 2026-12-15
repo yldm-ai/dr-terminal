@@ -33,11 +33,7 @@ Out of the box—without installing plugins or hooks—DR Terminal's built-in de
 
 ## Native Agent Hooks & One-Click Approval
 
-For instant, zero-latency transitions on **Claude Code**, **Codex**, and **Gemini CLI**, install DR Terminal's native hooks either from the CLI or in one click from the app.
-
-### Settings → Agents
-
-Open **Settings → Agents** in the DR Terminal app to view all 8 supported agents, inspect hook status, and click **Install** (or **Install All**) to idempotently merge DR Terminal status hooks into `%USERPROFILE%\.claude\settings.json`, `%USERPROFILE%\.codex\config.toml`, and `%USERPROFILE%\.gemini\settings.json` without touching your existing hooks.
+For instant, zero-latency transitions on **Claude Code**, **Codex**, and **Gemini CLI**, install DR Terminal's native hooks from the CLI. `dr agent hooks install all` idempotently merges DR Terminal status hooks into `%USERPROFILE%\.claude\settings.json`, `%USERPROFILE%\.codex\config.toml`, and `%USERPROFILE%\.gemini\settings.json` without touching your existing hooks.
 
 ### CLI Hook & Agent Commands
 
@@ -57,7 +53,7 @@ dr agent hooks doctor all
 dr agent hooks uninstall gemini
 ```
 
-`dr agent hooks install` and `uninstall` also support `--dry-run`, `--path <file>`, and `--bin <dr-path>`.
+`dr agent hooks install all` and `uninstall` also support `--dry-run`, `--path <file>`, and `--bin <dr-path>`.
 
 ### One-Click Approve / Deny Controls
 

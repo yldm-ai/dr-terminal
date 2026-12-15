@@ -28,7 +28,8 @@ type Settings struct {
 	ShowStatusBar               bool
 
 	// Terminal
-	FontFamily          string
+	FontFamily          string // Latin/English font family, "" = system monospace
+	CJKFontFamily       string // Chinese/CJK font family, "" = system fallback
 	FontSize            float64
 	CursorStyle         string // "block", "bar", "underline"
 	CursorBlink         bool
@@ -38,6 +39,9 @@ type Settings struct {
 	AllowClipboardWrite bool
 	NoLinkHighlight     bool
 	ScrollbackMB        int
+
+	// Cursor animation & particle effects (ported from Ndx)
+	Cursor CursorFX
 
 	// Notifications & Activity
 	ShowTabActivity         bool
@@ -80,6 +84,7 @@ func DefaultSettings() Settings {
 		ShowStatusBar:               false,
 
 		FontFamily:          "",
+		CJKFontFamily:       "",
 		FontSize:            13,
 		CursorStyle:         "bar",
 		CursorBlink:         true,
@@ -89,6 +94,8 @@ func DefaultSettings() Settings {
 		AllowClipboardWrite: true,
 		NoLinkHighlight:     false,
 		ScrollbackMB:        10,
+
+		Cursor: DefaultCursorFX(),
 
 		ShowTabActivity:         true,
 		ShowSystemNotifications: true,
@@ -132,6 +139,7 @@ type PersistedSettings struct {
 	SidebarWidth                float64 `json:"sidebar_width"`
 
 	FontFamily          string  `json:"font_family"`
+	CJKFontFamily       string  `json:"cjk_font_family,omitempty"`
 	FontSize            float64 `json:"font_size"`
 	CursorStyle         string  `json:"cursor_style"`
 	CursorBlink         bool    `json:"cursor_blink"`
@@ -141,6 +149,8 @@ type PersistedSettings struct {
 	AllowClipboardWrite bool    `json:"allow_clipboard_write"`
 	NoLinkHighlight     bool    `json:"no_link_highlight"`
 	ScrollbackMB        int     `json:"scrollback_mb"`
+
+	Cursor *CursorFX `json:"cursor_fx,omitempty"`
 
 	ShowTabActivity         bool `json:"show_tab_activity"`
 	ShowSystemNotifications bool `json:"show_system_notifications"`
@@ -183,6 +193,7 @@ func (s Settings) ToPersisted(sidebarWidth float64) PersistedSettings {
 		ShowStatusBar:               s.ShowStatusBar,
 		SidebarWidth:                sidebarWidth,
 		FontFamily:                  s.FontFamily,
+		CJKFontFamily:               s.CJKFontFamily,
 		FontSize:                    s.FontSize,
 		CursorStyle:                 s.CursorStyle,
 		CursorBlink:                 s.CursorBlink,
@@ -192,6 +203,7 @@ func (s Settings) ToPersisted(sidebarWidth float64) PersistedSettings {
 		AllowClipboardWrite:         s.AllowClipboardWrite,
 		NoLinkHighlight:             s.NoLinkHighlight,
 		ScrollbackMB:                s.ScrollbackMB,
+		Cursor:                      cursorPtr(s.Cursor),
 		ShowTabActivity:             s.ShowTabActivity,
 		ShowSystemNotifications:     s.ShowSystemNotifications,
 		StatusWorking:               s.StatusWorking,
@@ -206,6 +218,8 @@ func (s Settings) ToPersisted(sidebarWidth float64) PersistedSettings {
 }
 
 func boolPtr(v bool) *bool { return &v }
+
+func cursorPtr(v CursorFX) *CursorFX { return &v }
 
 // ApplyPersisted merges a persisted preference snapshot over defaults with safe bounds.
 func ApplyPersisted(p PersistedSettings) (Settings, float64) {
@@ -240,6 +254,7 @@ func ApplyPersisted(p PersistedSettings) (Settings, float64) {
 	st.CompactToolbar = p.CompactToolbar
 	st.ShowStatusBar = p.ShowStatusBar
 	st.FontFamily = p.FontFamily
+	st.CJKFontFamily = p.CJKFontFamily
 	if p.FontSize >= 9 && p.FontSize <= 32 {
 		st.FontSize = p.FontSize
 	}
@@ -256,6 +271,9 @@ func ApplyPersisted(p PersistedSettings) (Settings, float64) {
 	st.NoLinkHighlight = p.NoLinkHighlight
 	if p.ScrollbackMB >= 1 && p.ScrollbackMB <= 256 {
 		st.ScrollbackMB = p.ScrollbackMB
+	}
+	if p.Cursor != nil {
+		st.Cursor = p.Cursor.Clamped()
 	}
 	st.ShowTabActivity = p.ShowTabActivity
 	st.ShowSystemNotifications = p.ShowSystemNotifications
@@ -357,6 +375,37 @@ func (s *Settings) ApplyLuaSettings(m map[string]any) {
 	if v, ok := getStr("font_family", "font"); ok {
 		s.FontFamily = v
 	}
+	if v, ok := getStr("cjk_font_family", "cjk_font", "font_family_cjk"); ok {
+		s.CJKFontFamily = v
+	}
+	if v, ok := getBool("cursor_animation"); ok {
+		s.Cursor.Animation = v
+	}
+	if v, ok := getNum("cursor_animation_length"); ok {
+		s.Cursor.AnimationLength = v
+	}
+	if v, ok := getNum("cursor_trail_size"); ok {
+		s.Cursor.TrailSize = v
+	}
+	if v, ok := getBool("cursor_smooth_blink"); ok {
+		s.Cursor.SmoothBlink = v
+	}
+	if v, ok := getStr("cursor_vfx_mode"); ok {
+		s.Cursor.VfxMode = v
+	}
+	if v, ok := getNum("cursor_vfx_opacity"); ok {
+		s.Cursor.VfxOpacity = v
+	}
+	if v, ok := getNum("cursor_vfx_particle_lifetime"); ok {
+		s.Cursor.ParticleLifetime = v
+	}
+	if v, ok := getNum("cursor_vfx_particle_density"); ok {
+		s.Cursor.ParticleDensity = v
+	}
+	if v, ok := getNum("cursor_vfx_particle_speed"); ok {
+		s.Cursor.ParticleSpeed = v
+	}
+	s.Cursor = s.Cursor.Clamped()
 	if v, ok := getNum("font_size"); ok && v >= 9 && v <= 32 {
 		s.FontSize = v
 	}

@@ -19,7 +19,7 @@ description: 水杉终端概览——基于 NSGo 与 libghostty-vt 打造、面�
 - **内置非终端分屏窗格与实时侧边栏上下文**：在任意分屏树中原生打开 **WebView 浏览器**（`dr browser`）、实时 **Git Diff**（`dr diff`）、**Markdown 预览**（`dr markdown`）与 **文件查看器**（`dr view`）；侧边栏实时展示 Git 分支/脏状态与可点击的 **监听端口**（点击即开内置浏览器分屏），并支持拖拽重排会话与标签页。
 - **工作区模板、Quick Terminal 与效率工具**：支持可复用布局模板（`dr recipe`，内置 `agent-dev`、`agent-review`、`web-preview`）、全局下拉 Quick Terminal（`Alt+\``）、系统托盘图标、远程控制守卫（`allow_remote_control`）、Terminal Inspector、命令片段（Snippets）、Quick-Select、广播输入、只读锁定、布局预设与 Vim 复制模式。
 - **可编程 Lua 5.1 配置与配置导入**：在 `%AppData%\dr-terminal\init.lua` 中配置实时生效选项（`dr.setting`）、和弦快捷键（`ctrl+a>|`）、独占模式（`repeat`）、Ghostty 配色主题与 JSON-RPC 自定义动作，并支持通过 `dr import` 一键导入 Ghostty、Kitty 或 Alacritty 配置。
-- **多传输协议互联**：本地走套接字，远程支持 TCP、WebSocket（`ws://` / `wss://` 配合单设备 Bearer Token）以及 OpenSSH stdio 桥接（`ssh -T ... dr server stdio`），内置远端一键部署（`dr server install`）、端口转发（`dr forward`）与文件传输（`dr cp`）。
+- **多传输协议互联**：本地走套接字，远程支持 TCP、WebSocket（`ws://` / `wss://` 配合静态 Bearer Token）以及 OpenSSH stdio 桥接（`ssh -T ... dr server stdio`），内置远端一键部署（`dr server install`）、端口转发（`dr forward`）与文件传输（`dr cp`）。
 
 ## 平台支持
 

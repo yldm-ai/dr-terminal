@@ -110,11 +110,11 @@ func ensureLocalServer(sockPath, wsAddr, token string) bool {
 	// Prefer spawning an independent detached `dr` CLI daemon when installed so closing
 	// or upgrading DR Terminal.app never kills persistent sessions or sibling windows.
 	if cliBin := findStandaloneDrCLI(); cliBin != "" {
-		ws := wsAddr
-		if ws == "" {
-			ws = "0.0.0.0:7502"
+		// The server listens on the local socket only, unless a WebSocket address is asked for.
+		args := []string{"--socket", sockPath, "server", "start"}
+		if wsAddr != "" {
+			args = append(args, "--ws", wsAddr)
 		}
-		args := []string{"--socket", sockPath, "server", "start", "--ws", ws}
 		if token != "" {
 			args = append(args, "--token", token)
 		}
@@ -152,11 +152,5 @@ func ensureLocalServer(sockPath, wsAddr, token string) bool {
 		return srv.Start(context.Background()) == nil
 	}
 
-	if wsAddr != "" {
-		return start(wsAddr)
-	}
-	if start("0.0.0.0:7502") {
-		return true
-	}
-	return start("0.0.0.0:0")
+	return start(wsAddr)
 }

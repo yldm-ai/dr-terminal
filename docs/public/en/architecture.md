@@ -9,12 +9,12 @@ DR Terminal is structured as a monorepo of composable Go packages with **zero cg
 
 | Package | Responsibility |
 | --- | --- |
-| `pkg/protocol` | JSON-RPC 2.0 control messages, framed binary streams (`dr.terminal.mirror.v1`, `dr.data.bytes.v1`), pairing payloads, and DR Terminal schema types |
+| `pkg/protocol` | JSON-RPC 2.0 control messages, framed binary streams (`dr.terminal.mirror.v1`, `dr.data.bytes.v1`), and DR Terminal schema types |
 | `pkg/layout` | Binary split-tree layout engine, floating overlay layer, zoom state, and geometry math |
 | `pkg/osc` | Streaming parser for OSC 7501 (Program Status), OSC 7577 (Resume Records), OSC 9 / 9;4 / 777 (Notifications & Progress), OSC 52 (Clipboard), OSC 7 (CWD), and OSC 0/2 (Title) |
 | `pkg/agent` | Zero-config live detector for 8 AI coding agents, multi-signal status fusion, and idempotent hook installer for Claude Code, Codex, and Gemini CLI |
 | `pkg/config` | Sandboxed Lua 5.1 configuration engine (`init.lua`, chord trie, exclusive modes, custom actions, Ghostty theme loader) |
-| `pkg/server` | Persistent DR Terminal daemon: PTY lifecycle, `base/terminal.Mirror` hub, block creators (`dr.terminal.shell`, `dr.fs`, `dr.tunnel.dial`, `dr.tunnel.listen`, `dr.onboarding`), pub/sub event bus, device pairing, port tunnels, file transfer, undo-close, and focus history |
+| `pkg/server` | Persistent DR Terminal daemon: PTY lifecycle, `base/terminal.Mirror` hub, block creators (`dr.terminal.shell`, `dr.fs`, `dr.tunnel.dial`, `dr.tunnel.listen`, `dr.onboarding`), pub/sub event bus, port tunnels, file transfer, undo-close, and focus history |
 | `pkg/client` | Multi-transport client (local socket, TCP, WebSocket, OpenSSH stdio bridge) and `MirrorConn` adapter for `base/terminal.Options.Conn` |
 | `pkg/cli` & `cmd/dr` | Unified CLI and headless server binary |
 | `apps/terminal` | Native NSGo GUI client for Windows |
@@ -27,7 +27,7 @@ Instead of forwarding raw escape sequences through a nested multiplexer layer li
    - the `pkg/osc` streaming parser and `pkg/agent.Detector` (extracting live status, progress, resume records, CWD, title, and notifications, and publishing `block.status_changed` / `block.notification` / `block.resume_recorded` events), and
    - the terminal mirror state, which tracks screen grids, scrollback, cursor modes, and dirty updates.
 2. **Framed Binary Stream (`pkg/protocol`)**: Each client connection multiplexes a single reliable transport into:
-   - **Control channel**: JSON-RPC 2.0 requests, responses, and pub/sub event notifications (`session.*`, `window.*`, `block.*`, `layout.*`, `tunnel.*`, `fs.*`, `pairing.*`).
+   - **Control channel**: JSON-RPC 2.0 requests, responses, and pub/sub event notifications (`session.*`, `window.*`, `block.*`, `layout.*`, `tunnel.*`, `fs.*`).
    - **Data / Mirror channels**: Binary framed streams per attached block carrying compressed terminal mirror snapshots, incremental deltas, keyboard input, and resize events.
 3. **Client-Side `MirrorConn` Adapter (`pkg/client`)**: The NSGo GUI wires `pkg/client.MirrorConn` directly into `base/terminal.Options.Conn`. When a client attaches to an already-running session (for example after you close and reopen the window), the server sends an immediate mirror snapshot so the screen renders complete on frame one without garbled redraws or missing scrollback.
 
@@ -41,7 +41,7 @@ Instead of forwarding raw escape sequences through a nested multiplexer layer li
                                 │ Framed Binary + JSON-RPC 2.0
           ┌─────────────────────┼─────────────────────┐
           ▼                     ▼                     ▼
-   Local Socket / TCP    OpenSSH Stdio Bridge   WebSocket (:7502)
+   Local Socket / TCP    OpenSSH Stdio Bridge   WebSocket (--ws)
           │               (ssh -T ... stdio)     (Bearer Token)
           ▼                     ▼                     ▼
    DR Terminal app        Remote CLI & GUI       Remote clients
@@ -54,7 +54,7 @@ Instead of forwarding raw escape sequences through a nested multiplexer layer li
 
 - **Local socket**: The default for the app and the `dr` CLI on the same machine. The server listens on a socket file at `%LocalAppData%\dr-terminal\server.sock` (override with `--socket` or `DR_SOCKET`).
 - **TCP**: Direct LAN or VPN attachment (e.g., over Tailscale or WireGuard).
-- **WebSocket (`ws://` / `wss://`)**: For remote clients (the server started by the app listens on port `7502` by default), authenticated via paired per-device bearer tokens or static bearer tokens, and compatible with HTTPS reverse proxies.
+- **WebSocket (`ws://` / `wss://`)**: For remote clients (off by default; start the server with `--ws` to listen), authenticated via a static bearer token, and compatible with HTTPS reverse proxies.
 - **SSH (`ssh://[user@]host[:port]`)**: DR Terminal bridges the framed protocol over your system OpenSSH client via `ssh -T [user@]host dr server stdio`. This automatically inherits `~/.ssh/config`, `ProxyJump`, `ssh-agent`, and hardware keys while multiplexing terminal mirroring, `dr cp` file transfers, and `dr forward` tunnels over the same SSH connection.
 
 ## Binary Split Trees & Floating Layers
