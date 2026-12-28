@@ -305,7 +305,7 @@ func (v View) renderSessionTree(cx *core.Scope, lastTapID *string, lastTapAt *ti
 					Hover:          &core.Style{Background: p.HoverBG, Opacity: core.Alpha(1)},
 				},
 				Children: []core.Node{
-					ui.Icon(chevIcon, 10.5, ui.Fixed(p.TextFaint)),
+					core.Icon{SVGFunc: chevIcon, Style: core.Style{Width: core.Pt(10.5), Height: core.Pt(10.5), Color: p.TextFaint}},
 				},
 			},
 			sessLabelNode,
@@ -386,7 +386,7 @@ func (v View) renderSessionTree(cx *core.Scope, lastTapID *string, lastTapAt *ti
 						Hover:          &core.Style{Background: p.HoverBG, Opacity: core.Alpha(1)},
 					},
 					Children: []core.Node{
-						ui.Icon(lucide.Plus, 11.5, ui.Fixed(p.TextMuted)),
+						core.Icon{SVGFunc: lucide.Plus, Style: core.Style{Width: core.Pt(11.5), Height: core.Pt(11.5), Color: p.TextMuted}},
 					},
 				},
 			},
@@ -555,7 +555,7 @@ func (v View) renderSessionTree(cx *core.Scope, lastTapID *string, lastTapAt *ti
 					Hover:          &core.Style{Background: p.HoverBG, Opacity: core.Alpha(1)},
 				},
 				Children: []core.Node{
-					ui.Icon(lucide.Ellipsis, 13, ui.Fixed(p.TextMuted)),
+					core.Icon{SVGFunc: lucide.Ellipsis, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13), Color: p.TextMuted}},
 				},
 			})
 
@@ -682,7 +682,7 @@ func (v View) renderSessionTree(cx *core.Scope, lastTapID *string, lastTapAt *ti
 									FlexShrink:     core.NoShrink,
 								},
 								Children: []core.Node{
-									ui.Icon(badgeIcon, 10.5, ui.Fixed(badgeFG)),
+									core.Icon{SVGFunc: badgeIcon, Style: core.Style{Width: core.Pt(10.5), Height: core.Pt(10.5), Color: badgeFG}},
 								},
 							},
 							labelNode,
@@ -838,7 +838,7 @@ func (v View) renderActivityList(cx *core.Scope) core.Node {
 				BorderColor:  p.Hairline,
 			},
 			Children: []core.Node{
-				ui.Icon(lucide.Search, 11, ui.Fixed(p.TextFaint)),
+				core.Icon{SVGFunc: lucide.Search, Style: core.Style{Width: core.Pt(11), Height: core.Pt(11), Color: p.TextFaint}},
 				core.Input{
 					TestID:      "sidebar-activity-filter",
 					Placeholder: tr.FilterHint,
@@ -1031,13 +1031,13 @@ func (v View) renderFooter(cx *core.Scope) core.Node {
 							}
 						},
 						Children: []core.Node{
-							ui.Icon(lucide.Bell, 13.5, func() core.Color {
+							core.Icon{SVGFunc: lucide.Bell, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style {
 								p := store.Palette()
 								if store.SidebarTab.Get() == state.SidebarActivity {
-									return p.Text
+									return core.Style{Color: p.Text}
 								}
-								return p.TextFaint
-							}),
+								return core.Style{Color: p.TextFaint}
+							}},
 							core.Dynamic(func(cx *core.Scope) core.Node {
 								store.Rev.Get()
 								store.StatusRev.Get()
@@ -1095,13 +1095,13 @@ func quietIconBtn(store *state.Store, icon func() *core.SVG, label, testID strin
 			}
 		},
 		Children: []core.Node{
-			ui.Icon(icon, 13.5, func() core.Color {
+			core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style {
 				p := store.Palette()
 				if active != nil && active() {
-					return p.Text
+					return core.Style{Color: p.Text}
 				}
-				return p.TextFaint
-			}),
+				return core.Style{Color: p.TextFaint}
+			}},
 		},
 	}
 }

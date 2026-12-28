@@ -420,7 +420,7 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 													}
 												},
 												Children: []core.Node{
-													ui.Icon(lucide.PanelLeft, 13.5, func() core.Color { return store.Palette().TextMuted }),
+													core.Icon{SVGFunc: lucide.PanelLeft, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 												},
 											}
 										},
@@ -515,7 +515,7 @@ func NewRoot(opts state.Options, onStore func(*state.Store)) func(cx *core.Scope
 										}
 									},
 								},
-								ui.Textf(store.ToastMessage.Get, 12, ui.Medium, func() core.Color { return store.Palette().Text }),
+								core.Text{ContentFunc: store.ToastMessage.Get, Style: core.Style{FontSize: 12, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 							},
 						}
 					},

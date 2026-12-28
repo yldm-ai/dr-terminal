@@ -78,7 +78,7 @@ func installQuickTerminalAndTray(cx *core.Scope, store *state.Store) {
 									core.View{
 										Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6},
 										Children: []core.Node{
-											ui.Icon(lucide.Terminal, 13, ui.Fixed(p.Accent)),
+											core.Icon{SVGFunc: lucide.Terminal, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13), Color: p.Accent}},
 											core.Text{Content: "Quick Terminal", Style: core.Style{FontSize: 11.5, FontWeight: ui.Semibold, Color: p.Text}},
 										},
 									},
@@ -91,7 +91,7 @@ func installQuickTerminalAndTray(cx *core.Scope, store *state.Store) {
 										},
 										Style: core.Style{Padding: core.All(4), Cursor: core.CursorPointer},
 										Children: []core.Node{
-											ui.Icon(lucide.X, 13, ui.Fixed(p.TextMuted)),
+											core.Icon{SVGFunc: lucide.X, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13), Color: p.TextMuted}},
 										},
 									},
 								},

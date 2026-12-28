@@ -31,7 +31,7 @@ func (v View) renderSpecialPane(cx *core.Scope, blk *state.BlockState) core.Node
 		return core.View{
 			Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 			Children: []core.Node{
-				ui.Text("Unsupported pane flavor: "+blk.Flavor, 12, ui.Regular, func() core.Color { return v.Store.Palette().TextMuted }),
+				core.Text{Content: "Unsupported pane flavor: " + blk.Flavor, Style: core.Style{FontSize: 12, FontWeight: ui.Regular}, StyleFunc: func() core.Style { return core.Style{Color: v.Store.Palette().TextMuted} }},
 			},
 		}
 	}
@@ -134,7 +134,7 @@ func (v View) renderBrowserPane(cx *core.Scope, blk *state.BlockState) core.Node
 				}
 			},
 			Children: []core.Node{
-				ui.Icon(icon, 13.5, func() core.Color { return store.Palette().TextMuted }),
+				core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 			},
 		}
 	}
@@ -216,7 +216,7 @@ func (v View) renderBrowserPane(cx *core.Scope, blk *state.BlockState) core.Node
 								Background:     p.TermBG,
 							},
 							Children: []core.Node{
-								ui.Icon(lucide.Globe, 28, ui.Fixed(p.Accent)),
+								core.Icon{SVGFunc: lucide.Globe, Style: core.Style{Width: core.Pt(28), Height: core.Pt(28), Color: p.Accent}},
 								core.Text{Content: u, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold, Color: p.Text}},
 							},
 						}
@@ -372,7 +372,7 @@ func (v View) renderDiffPane(cx *core.Scope, blk *state.BlockState) core.Node {
 					core.View{
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4},
 						Children: []core.Node{
-							ui.Icon(lucide.GitCompare, 13.5, func() core.Color { return store.Palette().Accent }),
+							core.Icon{SVGFunc: lucide.GitCompare, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
 							modePill("unstaged", store.Strings().Unstaged),
 							modePill("staged", store.Strings().Staged),
 							modePill("branch", store.Strings().LastCommit),
@@ -386,7 +386,7 @@ func (v View) renderDiffPane(cx *core.Scope, blk *state.BlockState) core.Node {
 								OnPress: func(core.PressEvent) { reload(source.Get()) },
 								Style:   core.Style{Padding: core.All(4), Cursor: core.CursorPointer},
 								Children: []core.Node{
-									ui.Icon(lucide.RefreshCw, 13, func() core.Color { return store.Palette().TextMuted }),
+									core.Icon{SVGFunc: lucide.RefreshCw, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 								},
 							},
 							core.View{
@@ -397,7 +397,7 @@ func (v View) renderDiffPane(cx *core.Scope, blk *state.BlockState) core.Node {
 								},
 								Style: core.Style{Padding: core.All(4), Cursor: core.CursorPointer},
 								Children: []core.Node{
-									ui.Icon(lucide.Copy, 13, func() core.Color { return store.Palette().TextMuted }),
+									core.Icon{SVGFunc: lucide.Copy, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 								},
 							},
 							core.View{
@@ -405,7 +405,7 @@ func (v View) renderDiffPane(cx *core.Scope, blk *state.BlockState) core.Node {
 								OnPress: func(core.PressEvent) { store.Dispatch("pane.close", map[string]any{"block_id": v.BlockID}) },
 								Style:   core.Style{Padding: core.All(4), Cursor: core.CursorPointer},
 								Children: []core.Node{
-									ui.Icon(lucide.X, 13, func() core.Color { return store.Palette().TextMuted }),
+									core.Icon{SVGFunc: lucide.X, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 								},
 							},
 						},
@@ -546,7 +546,7 @@ func (v View) renderDocumentPane(cx *core.Scope, blk *state.BlockState) core.Nod
 					core.View{
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6},
 						Children: []core.Node{
-							ui.Icon(lucide.FileText, 13.5, func() core.Color { return store.Palette().Accent }),
+							core.Icon{SVGFunc: lucide.FileText, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
 							core.Text{
 								Content: filepath.Base(blk.FilePath),
 								StyleFunc: func() core.Style {
@@ -563,7 +563,7 @@ func (v View) renderDocumentPane(cx *core.Scope, blk *state.BlockState) core.Nod
 								OnPress: func(core.PressEvent) { reload() },
 								Style:   core.Style{Padding: core.All(4), Cursor: core.CursorPointer},
 								Children: []core.Node{
-									ui.Icon(lucide.RefreshCw, 13, func() core.Color { return store.Palette().TextMuted }),
+									core.Icon{SVGFunc: lucide.RefreshCw, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 								},
 							},
 							core.View{
@@ -571,7 +571,7 @@ func (v View) renderDocumentPane(cx *core.Scope, blk *state.BlockState) core.Nod
 								OnPress: func(core.PressEvent) { store.Dispatch("pane.close", map[string]any{"block_id": v.BlockID}) },
 								Style:   core.Style{Padding: core.All(4), Cursor: core.CursorPointer},
 								Children: []core.Node{
-									ui.Icon(lucide.X, 13, func() core.Color { return store.Palette().TextMuted }),
+									core.Icon{SVGFunc: lucide.X, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 								},
 							},
 						},

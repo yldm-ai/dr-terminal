@@ -10,6 +10,9 @@ apps/terminal/dist/
 
 # OS & Editor
 .DS_Store
+._*
+Thumbs.db
+desktop.ini
 .idea/
 .vscode/
 *.swp

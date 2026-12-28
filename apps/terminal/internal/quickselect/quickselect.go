@@ -114,11 +114,11 @@ func (v View) Render(cx *core.Scope) core.Node {
 							core.View{
 								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8},
 								Children: []core.Node{
-									ui.Icon(lucide.Crosshair, 15, func() core.Color { return store.Palette().Accent }),
-									ui.Textf(func() string { return store.Strings().QuickSelect }, 14, ui.Semibold, func() core.Color { return store.Palette().Text }),
+									core.Icon{SVGFunc: lucide.Crosshair, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
+									core.Text{ContentFunc: func() string { return store.Strings().QuickSelect }, Style: core.Style{FontSize: 14, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 								},
 							},
-							ui.Textf(func() string { return store.Strings().QuickSelectHint }, 11, ui.Regular, func() core.Color { return store.Palette().TextMuted }),
+							core.Text{ContentFunc: func() string { return store.Strings().QuickSelectHint }, Style: core.Style{FontSize: 11, FontWeight: ui.Regular}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 						},
 					},
 
@@ -133,7 +133,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 									return core.View{
 										Style: core.Style{Padding: core.All(28), AlignItems: core.AlignCenter, Gap: 8},
 										Children: []core.Node{
-											ui.Icon(lucide.Search, 20, ui.Fixed(p.TextFaint)),
+											core.Icon{SVGFunc: lucide.Search, Style: core.Style{Width: core.Pt(20), Height: core.Pt(20), Color: p.TextFaint}},
 											core.Text{Content: tr.NoQuickSelect, Style: core.Style{FontSize: 12.5, Color: p.TextMuted}},
 										},
 									}
@@ -233,7 +233,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 															},
 														},
 													},
-													ui.Icon(kindIcon, 13, ui.Fixed(kindColor)),
+													core.Icon{SVGFunc: kindIcon, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13), Color: kindColor}},
 													core.Text{
 														Content:  it.Text,
 														MaxLines: 1,
@@ -270,7 +270,7 @@ func (v View) renderMobile(cx *core.Scope, items []state.QuickSelectItem) core.N
 		body = core.View{
 			Style: core.Style{Padding: core.All(36), AlignItems: core.AlignCenter, Gap: 10},
 			Children: []core.Node{
-				ui.Icon(lucide.Link, 26, ui.Fixed(p.TextFaint)),
+				core.Icon{SVGFunc: lucide.Link, Style: core.Style{Width: core.Pt(26), Height: core.Pt(26), Color: p.TextFaint}},
 				core.Text{Content: tr.NoQuickSelect, Style: core.Style{FontSize: 14, Color: p.TextMuted}},
 			},
 		}
@@ -332,7 +332,7 @@ func (v View) renderMobile(cx *core.Scope, items []state.QuickSelectItem) core.N
 					},
 				}
 			} else {
-				actionBtn = ui.Icon(lucide.Copy, 16, ui.Fixed(p.TextFaint))
+				actionBtn = core.Icon{SVGFunc: lucide.Copy, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16), Color: p.TextFaint}}
 			}
 
 			rows = append(rows, core.View{
@@ -359,7 +359,7 @@ func (v View) renderMobile(cx *core.Scope, items []state.QuickSelectItem) core.N
 									FlexShrink:     core.NoShrink,
 								},
 								Children: []core.Node{
-									ui.Icon(kindIcon, 15, ui.Fixed(kindColor)),
+									core.Icon{SVGFunc: kindIcon, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15), Color: kindColor}},
 								},
 							},
 							core.View{
@@ -439,10 +439,10 @@ func (v View) renderMobile(cx *core.Scope, items []state.QuickSelectItem) core.N
 									Cursor:         core.CursorPointer,
 								},
 								Children: []core.Node{
-									ui.Icon(lucide.ChevronLeft, 22, func() core.Color { return store.Palette().Accent }),
+									core.Icon{SVGFunc: lucide.ChevronLeft, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
 								},
 							},
-							ui.Textf(func() string { return store.Strings().QuickSelect }, 17, ui.Semibold, func() core.Color { return store.Palette().Text }),
+							core.Text{ContentFunc: func() string { return store.Strings().QuickSelect }, Style: core.Style{FontSize: 17, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 							core.View{Style: core.Style{Width: core.Pt(44)}},
 						},
 					},

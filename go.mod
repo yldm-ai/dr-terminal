@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/coder/websocket v1.8.14
 	github.com/google/uuid v1.6.0
-	github.com/nsgo-dev/nsgo v0.6.1-nightly.20261215
+	github.com/nsgo-dev/nsgo v0.8.0
 	github.com/yuin/gopher-lua v1.1.1
 	golang.org/x/sys v0.51.0
 )

@@ -502,7 +502,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 							}
 						},
 						Children: []core.Node{
-							ui.Icon(lucide.Search, 15, func() core.Color { return store.Palette().Accent }),
+							core.Icon{SVGFunc: lucide.Search, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
 							core.Input{
 								TestID:      "palette-input",
 								AutoFocus:   true,
@@ -532,7 +532,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 									return core.View{
 										Style: core.Style{Padding: core.All(24), AlignItems: core.AlignCenter},
 										Children: []core.Node{
-											ui.Textf(func() string { return store.Strings().NoResults }, 12, ui.Regular, func() core.Color { return store.Palette().TextFaint }),
+											core.Text{ContentFunc: func() string { return store.Strings().NoResults }, Style: core.Style{FontSize: 12, FontWeight: ui.Regular}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextFaint} }},
 										},
 									}
 								},
@@ -645,13 +645,13 @@ func (v View) Render(cx *core.Scope) core.Node {
 																if ic == nil {
 																	return core.Group{}
 																}
-																return ui.Icon(ic, 13.5, func() core.Color {
+																return core.Icon{SVGFunc: ic, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style {
 																	pal := store.Palette()
 																	if selected.Get() == slot {
-																		return pal.Accent
+																		return core.Style{Color: pal.Accent}
 																	}
-																	return pal.TextFaint
-																})
+																	return core.Style{Color: pal.TextFaint}
+																}}
 															}),
 															core.Text{
 																ContentFunc: func() string { return curItem().Title },
@@ -778,7 +778,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 									keyHintChip(store, "Esc", store.Strings().Close),
 								},
 							},
-							ui.Textf(func() string {
+							core.Text{ContentFunc: func() string {
 								res := filtered.Get()
 								if strings.TrimSpace(query.Get()) == "" {
 									return "DR Terminal"
@@ -787,7 +787,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 									return fmt.Sprintf("%d / %d", len(res.Items), res.Total)
 								}
 								return fmt.Sprintf("%d", res.Total)
-							}, 10.5, ui.Medium, func() core.Color { return store.Palette().TextFaint }),
+							}, Style: core.Style{FontSize: 10.5, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextFaint} }},
 						},
 					},
 				},
@@ -812,10 +812,10 @@ func keyHintChip(store *state.Store, k, label string) core.Node {
 					}
 				},
 				Children: []core.Node{
-					ui.Text(k, 9.5, ui.Medium, func() core.Color { return store.Palette().TextMuted }),
+					core.Text{Content: k, Style: core.Style{FontSize: 9.5, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 				},
 			},
-			ui.Text(label, 10.5, ui.Regular, func() core.Color { return store.Palette().TextFaint }),
+			core.Text{Content: label, Style: core.Style{FontSize: 10.5, FontWeight: ui.Regular}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextFaint} }},
 		},
 	}
 }

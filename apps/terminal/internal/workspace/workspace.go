@@ -284,10 +284,10 @@ func (v View) Render(cx *core.Scope) core.Node {
 									core.Dynamic(func(cx *core.Scope) core.Node {
 										return motion.PulseDot{Color: store.Palette().StatusBlocked, Size: 7, Active: true}
 									}),
-									ui.Textf(func() string {
+									core.Text{ContentFunc: func() string {
 										tr := store.Strings()
 										return tr.ConnectionLost + " · " + tr.Reconnecting
-									}, 12, ui.Medium, func() core.Color { return store.Palette().StatusBlocked }),
+									}, Style: core.Style{FontSize: 12, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().StatusBlocked} }},
 								},
 							},
 							core.View{
@@ -307,7 +307,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 									}
 								},
 								Children: []core.Node{
-									ui.Textf(func() string { return store.Strings().Reconnect }, 11.5, ui.Semibold, func() core.Color { return store.Palette().OnAccent }),
+									core.Text{ContentFunc: func() string { return store.Strings().Reconnect }, Style: core.Style{FontSize: 11.5, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().OnAccent} }},
 								},
 							},
 						},
@@ -350,7 +350,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 									Gap:            12,
 								},
 								Children: []core.Node{
-									ui.Text(store.Strings().NoPanes, 13, ui.Regular, func() core.Color { return store.Palette().TextMuted }),
+									core.Text{Content: store.Strings().NoPanes, Style: core.Style{FontSize: 13, FontWeight: ui.Regular}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 									core.View{
 										TestID: "workspace-empty-new-tab",
 										OnPress: func(core.PressEvent) {
@@ -372,7 +372,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 											}
 										},
 										Children: []core.Node{
-											ui.Text("+ "+store.Strings().NewTab, 12, ui.Medium, func() core.Color { return store.Palette().Text }),
+											core.Text{Content: "+ " + store.Strings().NewTab, Style: core.Style{FontSize: 12, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 										},
 									},
 								},
@@ -686,8 +686,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 									}
 								},
 								Children: []core.Node{
-									ui.Icon(lucide.Minimize2, 11, func() core.Color { return store.Palette().OnAccent }),
-									ui.Text(store.Strings().Zoomed, 10, ui.Bold, func() core.Color { return store.Palette().OnAccent }),
+									core.Icon{SVGFunc: lucide.Minimize2, Style: core.Style{Width: core.Pt(11), Height: core.Pt(11)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().OnAccent} }},
+									core.Text{Content: store.Strings().Zoomed, Style: core.Style{FontSize: 10, FontWeight: ui.Bold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().OnAccent} }},
 								},
 							}
 						},
@@ -743,8 +743,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 										}
 									},
 									Children: []core.Node{
-										ui.Icon(lucide.PictureInPicture2, 11, func() core.Color { return store.Palette().Accent }),
-										ui.Text(title, 11, ui.Medium, func() core.Color { return store.Palette().Text }),
+										core.Icon{SVGFunc: lucide.PictureInPicture2, Style: core.Style{Width: core.Pt(11), Height: core.Pt(11)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
+										core.Text{Content: title, Style: core.Style{FontSize: 11, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 									},
 								})
 							}
@@ -888,7 +888,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 									}
 								},
 								Children: []core.Node{
-									ui.Textf(func() string { return store.Strings().StopBroadcast }, 11, ui.Semibold, func() core.Color { return store.Palette().StatusBlocked }),
+									core.Text{ContentFunc: func() string { return store.Strings().StopBroadcast }, Style: core.Style{FontSize: 11, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().StatusBlocked} }},
 								},
 							},
 						},
@@ -1096,8 +1096,8 @@ func renderFloatingLayer(cx *core.Scope, store *state.Store, fl *layout.Layer, f
 					core.View{
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6},
 						Children: []core.Node{
-							ui.Icon(lucide.PictureInPicture2, 12, func() core.Color { return store.Palette().Accent }),
-							ui.Text(title, 11, ui.Semibold, func() core.Color { return store.Palette().Text }),
+							core.Icon{SVGFunc: lucide.PictureInPicture2, Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
+							core.Text{Content: title, Style: core.Style{FontSize: 11, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 						},
 					},
 					core.View{
@@ -1167,7 +1167,7 @@ func floatBtn(store *state.Store, icon func() *core.SVG, label, testID string, o
 			}
 		},
 		Children: []core.Node{
-			ui.Icon(icon, 12, func() core.Color { return store.Palette().TextMuted }),
+			core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 		},
 	}
 }

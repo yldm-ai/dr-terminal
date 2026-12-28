@@ -390,7 +390,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 														}
 													},
 													Children: []core.Node{
-														ui.Icon(lucide.X, 11, func() core.Color { return store.Palette().TextMuted }),
+														core.Icon{SVGFunc: lucide.X, Style: core.Style{Width: core.Pt(11), Height: core.Pt(11)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 													},
 												},
 											},
@@ -420,7 +420,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 											}
 										},
 										Children: []core.Node{
-											ui.Icon(lucide.Plus, 13.5, func() core.Color { return store.Palette().TextMuted }),
+											core.Icon{SVGFunc: lucide.Plus, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 										},
 									},
 								},
@@ -627,13 +627,13 @@ func toolBtn(store *state.Store, icon func() *core.SVG, label, testID string, ac
 			}
 		},
 		Children: []core.Node{
-			ui.Icon(icon, 13.5, func() core.Color {
+			core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5)}, StyleFunc: func() core.Style {
 				p := store.Palette()
 				if active != nil && active() {
-					return p.Text
+					return core.Style{Color: p.Text}
 				}
-				return p.TextFaint
-			}),
+				return core.Style{Color: p.TextFaint}
+			}},
 		},
 	}
 }
