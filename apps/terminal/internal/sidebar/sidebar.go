@@ -850,7 +850,7 @@ func (v View) renderActivityList(cx *core.Scope) core.Node {
 		})
 	}
 
-	for i, it := range items {
+	for _, it := range items {
 		it := it
 		sc := p.StatusColor(it.Block.Status.State)
 		pulsing := it.Block.Status.State == protocol.ProgramStateWorking || it.Block.Status.State == protocol.ProgramStateBlocked
@@ -893,7 +893,7 @@ func (v View) renderActivityList(cx *core.Scope) core.Node {
 				Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Margin: core.Edges{Top: 4}},
 				Children: []core.Node{
 					core.View{
-						TestID: fmt.Sprintf("activity-approve-%d", i),
+						TestID: "activity-approve-" + blkID,
 						OnPress: func(core.PressEvent) {
 							store.SendQuickReply(blkID, "y\r")
 						},
@@ -909,7 +909,7 @@ func (v View) renderActivityList(cx *core.Scope) core.Node {
 						},
 					},
 					core.View{
-						TestID: fmt.Sprintf("activity-deny-%d", i),
+						TestID: "activity-deny-" + blkID,
 						OnPress: func(core.PressEvent) {
 							store.SendQuickReply(blkID, "n\r")
 						},
@@ -928,7 +928,7 @@ func (v View) renderActivityList(cx *core.Scope) core.Node {
 			})
 		}
 		nodes = append(nodes, core.View{
-			TestID: fmt.Sprintf("activity-item-%d", i),
+			TestID: "activity-item-" + it.Block.BlockID,
 			OnPress: func(core.PressEvent) {
 				store.FocusBlock(it.Block.BlockID)
 				if v.Overlay {

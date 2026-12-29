@@ -19,7 +19,7 @@ func TestMain(m *testing.M) {
 	nsgotest.Main(m)
 }
 
-func startDesktopTestApp(t *testing.T) (*nsgotest.App, *state.Store) {
+func startDesktopTestApp(t *testing.T, opts ...nsgotest.Option) (*nsgotest.App, *state.Store) {
 	t.Helper()
 	var store *state.Store
 	apple := true
@@ -31,9 +31,11 @@ func startDesktopTestApp(t *testing.T) (*nsgotest.App, *state.Store) {
 		}, func(s *state.Store) {
 			store = s
 		}),
-		nsgotest.Idiom(core.IdiomDesktop),
-		nsgotest.Size(1280, 800),
-		nsgotest.Locale("en-US"),
+		append([]nsgotest.Option{
+			nsgotest.Idiom(core.IdiomDesktop),
+			nsgotest.Size(1280, 800),
+			nsgotest.Locale("en-US"),
+		}, opts...)...,
 	)
 	if store == nil {
 		t.Fatal("store was not initialized")
@@ -268,8 +270,8 @@ func TestOSC7501StatusUpdates(t *testing.T) {
 
 	// Switch to Activity tab and verify both items render.
 	a.Press("id:sidebar-tab-activity")
-	a.Find("id:activity-item-0")
-	a.Find("id:activity-item-1")
+	a.Find("id:activity-item-" + b0)
+	a.Find("id:activity-item-" + b1)
 
 	// Transition b1 to done.
 	scopeRun(a, store, func() {
@@ -644,7 +646,7 @@ func TestZeroConfigAgentDetectionDesktop(t *testing.T) {
 		store.SidebarOpen.Set(true)
 		store.SidebarTab.Set(state.SidebarActivity)
 	})
-	a.Find("id:activity-item-0")
+	a.Find("id:activity-item-" + store.ActiveBlock().BlockID)
 }
 
 func TestDesktopOneClickApproval(t *testing.T) {
@@ -664,7 +666,7 @@ func TestDesktopOneClickApproval(t *testing.T) {
 		store.SidebarOpen.Set(true)
 		store.SidebarTab.Set(state.SidebarActivity)
 	})
-	a.Find("id:activity-approve-0")
+	a.Find("id:activity-approve-" + blkID)
 	a.Find("id:sidebar-activity-sort")
 	a.Find("id:sidebar-activity-filter")
 
