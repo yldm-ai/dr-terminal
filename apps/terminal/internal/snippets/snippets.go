@@ -1,7 +1,6 @@
 package snippets
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -343,7 +342,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 								tr := store.Strings()
 
 								var rows []core.Node
-								for i, sn := range all {
+								for _, sn := range all {
 									sn := sn
 									if q != "" &&
 										!strings.Contains(strings.ToLower(sn.Title), q) &&
@@ -352,7 +351,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 										continue
 									}
 									rows = append(rows, core.View{
-										TestID: fmt.Sprintf("snippet-row-%d", i),
+										TestID: "snippet-row-" + sn.ID,
 										OnPress: func(core.PressEvent) {
 											store.SnippetsOpen.Set(false)
 											store.RunSnippet(sn, false)
@@ -402,7 +401,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 																store.RunSnippet(sn, false)
 															}, true),
 															core.View{
-																TestID: fmt.Sprintf("snippet-delete-%d", i),
+																TestID: "snippet-delete-" + sn.ID,
 																OnPress: func(core.PressEvent) {
 																	store.DeleteSnippet(sn.ID)
 																},
@@ -792,7 +791,7 @@ func (v View) renderMobile(
 										rs.BorderColors = core.EdgeColors{Bottom: p.Hairline}
 									}
 									rows = append(rows, core.View{
-										TestID: fmt.Sprintf("snippet-row-%d", i),
+										TestID: "snippet-row-" + sn.ID,
 										OnPress: func(core.PressEvent) {
 											cx.PlayHaptic(core.HapticMedium)
 											store.SnippetsOpen.Set(false)
@@ -850,7 +849,7 @@ func (v View) renderMobile(
 																},
 															},
 															core.View{
-																TestID: fmt.Sprintf("snippet-delete-%d", i),
+																TestID: "snippet-delete-" + sn.ID,
 																Label:  tr.Delete,
 																OnPress: func(core.PressEvent) {
 																	cx.PlayHaptic(core.HapticLight)

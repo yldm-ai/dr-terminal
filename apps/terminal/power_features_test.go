@@ -80,7 +80,7 @@ func TestSnippetsLibraryAddRunAndDelete(t *testing.T) {
 	}
 
 	// Run the newly created top snippet.
-	a.Press("id:snippet-row-0")
+	a.Press("id:snippet-row-" + store.Snippets.Get()[0].ID)
 	a.WaitUntil(2*time.Second, func() bool { return !store.SnippetsOpen.Get() })
 
 	// Delete the added snippet via store API and verify count restores.
