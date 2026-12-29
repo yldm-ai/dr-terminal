@@ -134,7 +134,7 @@ func fontPickerRow(cx *core.Scope, store *state.Store, label, testID, emptyLabel
 					}
 				},
 				Children: []core.Node{
-					ui.Icon(lucide.ChevronDown, 13, func() core.Color { return store.Palette().TextMuted }),
+					core.Icon{SVGFunc: lucide.ChevronDown, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 				},
 			},
 		},
@@ -150,7 +150,7 @@ func fontPickerRow(cx *core.Scope, store *state.Store, label, testID, emptyLabel
 						TestID: testID + "-missing",
 						Style:  core.Style{Direction: core.Row, JustifyContent: core.JustifyEnd},
 						Children: []core.Node{
-							ui.Textf(missing, 11, ui.Medium, func() core.Color { return store.Palette().StatusError }),
+							core.Text{ContentFunc: missing, Style: core.Style{FontSize: 11, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().StatusError} }},
 						},
 					}
 				},
@@ -263,8 +263,8 @@ func (v View) renderCursor(cx *core.Scope) core.Node {
 					}
 				},
 				Children: []core.Node{
-					ui.Textf(func() string { return vfxLabels[cur().VfxMode] }, 11.5, ui.Medium, func() core.Color { return store.Palette().Text }),
-					ui.Icon(lucide.ChevronDown, 12, func() core.Color { return store.Palette().TextMuted }),
+					core.Text{ContentFunc: func() string { return vfxLabels[cur().VfxMode] }, Style: core.Style{FontSize: 11.5, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
+					core.Icon{SVGFunc: lucide.ChevronDown, Style: core.Style{Width: core.Pt(12), Height: core.Pt(12)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 				},
 			}),
 			stepperRow(store, tr.CursorVfxOpacity,

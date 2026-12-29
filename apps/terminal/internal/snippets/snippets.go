@@ -128,8 +128,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 							core.View{
 								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8},
 								Children: []core.Node{
-									ui.Icon(lucide.Bookmark, 15, func() core.Color { return store.Palette().Accent }),
-									ui.Textf(func() string { return store.Strings().Snippets }, 14, ui.Semibold, func() core.Color { return store.Palette().Text }),
+									core.Icon{SVGFunc: lucide.Bookmark, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
+									core.Text{ContentFunc: func() string { return store.Strings().Snippets }, Style: core.Style{FontSize: 14, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 									core.Show{
 										When: func() bool {
 											store.Rev.Get()
@@ -182,8 +182,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 											}
 										},
 										Children: []core.Node{
-											ui.Icon(lucide.Plus, 13, func() core.Color { return store.Palette().OnAccent }),
-											ui.Textf(func() string { return store.Strings().NewSnippet }, 11.5, ui.Semibold, func() core.Color { return store.Palette().OnAccent }),
+											core.Icon{SVGFunc: lucide.Plus, Style: core.Style{Width: core.Pt(13), Height: core.Pt(13)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().OnAccent} }},
+											core.Text{ContentFunc: func() string { return store.Strings().NewSnippet }, Style: core.Style{FontSize: 11.5, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().OnAccent} }},
 										},
 									},
 									core.View{
@@ -206,7 +206,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 											}
 										},
 										Children: []core.Node{
-											ui.Icon(lucide.X, 14, func() core.Color { return store.Palette().TextMuted }),
+											core.Icon{SVGFunc: lucide.X, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 										},
 									},
 								},
@@ -258,12 +258,12 @@ func (v View) Render(cx *core.Scope) core.Node {
 														Cursor:       core.CursorPointer,
 													},
 													Children: []core.Node{
-														ui.Icon(func() func() *core.SVG {
+														core.Icon{SVGFunc: func() func() *core.SVG {
 															if ar {
 																return lucide.Play
 															}
 															return lucide.CornerDownLeft
-														}(), 12, ui.Fixed(p.Accent)),
+														}(), Style: core.Style{Width: core.Pt(12), Height: core.Pt(12), Color: p.Accent}},
 														core.Text{
 															Content: func() string {
 																if ar {
@@ -316,7 +316,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 							}
 						},
 						Children: []core.Node{
-							ui.Icon(lucide.Search, 14, func() core.Color { return store.Palette().TextFaint }),
+							core.Icon{SVGFunc: lucide.Search, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextFaint} }},
 							core.Input{
 								TestID:      "snippets-search",
 								AutoFocus:   true,
@@ -415,7 +415,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 																	Hover:          &core.Style{Background: theme.WithAlpha(p.StatusError, 0.14)},
 																},
 																Children: []core.Node{
-																	ui.Icon(lucide.Trash, 12, ui.Fixed(p.TextFaint)),
+																	core.Icon{SVGFunc: lucide.Trash, Style: core.Style{Width: core.Pt(12), Height: core.Pt(12), Color: p.TextFaint}},
 																},
 															},
 														},
@@ -573,10 +573,10 @@ func (v View) renderMobile(
 									Cursor:         core.CursorPointer,
 								},
 								Children: []core.Node{
-									ui.Icon(lucide.ChevronLeft, 22, func() core.Color { return store.Palette().Accent }),
+									core.Icon{SVGFunc: lucide.ChevronLeft, Style: core.Style{Width: core.Pt(22), Height: core.Pt(22)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
 								},
 							},
-							ui.Textf(func() string { return store.Strings().Snippets }, 17, ui.Semibold, func() core.Color { return store.Palette().Text }),
+							core.Text{ContentFunc: func() string { return store.Strings().Snippets }, Style: core.Style{FontSize: 17, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 							core.View{
 								TestID: "snippets-add-toggle",
 								Label:  store.Strings().NewSnippet,
@@ -599,7 +599,7 @@ func (v View) renderMobile(
 									}
 								},
 								Children: []core.Node{
-									ui.Icon(lucide.Plus, 19, func() core.Color { return store.Palette().OnAccent }),
+									core.Icon{SVGFunc: lucide.Plus, Style: core.Style{Width: core.Pt(19), Height: core.Pt(19)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().OnAccent} }},
 								},
 							},
 						},
@@ -631,7 +631,7 @@ func (v View) renderMobile(
 									}
 								},
 								Children: []core.Node{
-									ui.Icon(lucide.Search, 16, func() core.Color { return store.Palette().TextFaint }),
+									core.Icon{SVGFunc: lucide.Search, Style: core.Style{Width: core.Pt(16), Height: core.Pt(16)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextFaint} }},
 									core.Input{
 										TestID:      "snippets-search",
 										Placeholder: store.Strings().SearchSnippets,
@@ -867,7 +867,7 @@ func (v View) renderMobile(
 																	BorderColor:    p.Hairline,
 																},
 																Children: []core.Node{
-																	ui.Icon(lucide.Trash, 13.5, ui.Fixed(p.TextFaint)),
+																	core.Icon{SVGFunc: lucide.Trash, Style: core.Style{Width: core.Pt(13.5), Height: core.Pt(13.5), Color: p.TextFaint}},
 																},
 															},
 														},

@@ -151,7 +151,7 @@ func Compute(cx *core.Scope, dark bool, themeName string, tintWithTheme bool) Ch
 
 	if !tintWithTheme && cx != nil {
 		p := ui.ColorsOf(cx).Now()
-		glass := withAlpha(p.Raised, 0.88)
+		glass := WithAlpha(p.Raised, 0.88)
 		spec := core.RGBA(0xffffff, 0.09)
 		if !dark {
 			spec = core.RGBA(0xffffff, 0.75)
@@ -170,7 +170,7 @@ func Compute(cx *core.Scope, dark bool, themeName string, tintWithTheme bool) Ch
 			GlassBG:       glass,
 			InputBG:       p.Field,
 			HoverBG:       p.Hover,
-			ActiveBG:      withAlpha(p.Accent, 0.16),
+			ActiveBG:      WithAlpha(p.Accent, 0.16),
 			Border:        p.Border,
 			Hairline:      p.Line,
 			Specular:      spec,
@@ -178,9 +178,9 @@ func Compute(cx *core.Scope, dark bool, themeName string, tintWithTheme bool) Ch
 			TextMuted:     p.Muted,
 			TextFaint:     p.Faint,
 			Accent:        p.Accent,
-			AccentSoft:    withAlpha(p.Accent, 0.16),
+			AccentSoft:    WithAlpha(p.Accent, 0.16),
 			OnAccent:      p.OnAccent,
-			PaneBorder:    withAlpha(p.Accent, 0.65),
+			PaneBorder:    WithAlpha(p.Accent, 0.65),
 			ModalScrim:    core.RGBA(0x04060a, 0.54),
 			StatusWorking: statusWorking,
 			StatusBlocked: statusBlocked,
@@ -201,7 +201,7 @@ func Compute(cx *core.Scope, dark bool, themeName string, tintWithTheme bool) Ch
 		toolbarBG := sidebarBG
 		surfaceBG := ui.Mix(bg, white, 0.048)
 		elevatedBG := ui.Mix(bg, white, 0.095)
-		glassBG := withAlpha(ui.Mix(bg, white, 0.055), 0.95)
+		glassBG := WithAlpha(ui.Mix(bg, white, 0.055), 0.95)
 		inputBG := core.RGBA(0xffffff, 0.055)
 		hoverBG := core.RGBA(0xffffff, 0.06)
 		activeBG := core.RGBA(0xffffff, 0.105)
@@ -230,9 +230,9 @@ func Compute(cx *core.Scope, dark bool, themeName string, tintWithTheme bool) Ch
 			TextMuted:     ui.Mix(fg, bg, 0.40),
 			TextFaint:     ui.Mix(fg, bg, 0.58),
 			Accent:        accent,
-			AccentSoft:    withAlpha(accent, 0.14),
+			AccentSoft:    WithAlpha(accent, 0.14),
 			OnAccent:      onAccent,
-			PaneBorder:    withAlpha(accent, 0.52),
+			PaneBorder:    WithAlpha(accent, 0.52),
 			ModalScrim:    core.RGBA(0x020408, 0.62),
 			StatusWorking: statusWorking,
 			StatusBlocked: statusBlocked,
@@ -249,7 +249,7 @@ func Compute(cx *core.Scope, dark bool, themeName string, tintWithTheme bool) Ch
 	toolbarBG := bg
 	surfaceBG := ui.Mix(bg, black, 0.028)
 	elevatedBG := white
-	glassBG := withAlpha(white, 0.94)
+	glassBG := WithAlpha(white, 0.94)
 	inputBG := core.RGBA(0x000000, 0.045)
 	hoverBG := core.RGBA(0x000000, 0.045)
 	activeBG := core.RGBA(0x000000, 0.065)
@@ -278,9 +278,9 @@ func Compute(cx *core.Scope, dark bool, themeName string, tintWithTheme bool) Ch
 		TextMuted:     ui.Mix(fg, bg, 0.44),
 		TextFaint:     ui.Mix(fg, bg, 0.62),
 		Accent:        accent,
-		AccentSoft:    withAlpha(accent, 0.11),
+		AccentSoft:    WithAlpha(accent, 0.11),
 		OnAccent:      onAccent,
-		PaneBorder:    withAlpha(accent, 0.48),
+		PaneBorder:    WithAlpha(accent, 0.48),
 		ModalScrim:    core.RGBA(0x0f172a, 0.30),
 		StatusWorking: statusWorking,
 		StatusBlocked: statusBlocked,
@@ -308,7 +308,7 @@ func (p ChromePalette) StatusColor(state string) core.Color {
 
 // WithAlpha returns c with the specified alpha in [0, 1].
 func WithAlpha(c core.Color, a float32) core.Color {
-	return withAlpha(c, a)
+	return c.WithAlpha(a)
 }
 
 // TagColor resolves a semantic tab/session color tag name to an Apple-inspired accent color.
@@ -329,11 +329,6 @@ func TagColor(name string) (core.Color, bool) {
 	default:
 		return 0, false
 	}
-}
-
-func withAlpha(c core.Color, a float32) core.Color {
-	rgb := uint32(c >> 8)
-	return core.RGBA(rgb, a)
 }
 
 func luminance(c core.Color) float64 {

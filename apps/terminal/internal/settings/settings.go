@@ -123,8 +123,8 @@ func (v View) Render(cx *core.Scope) core.Node {
 							core.View{
 								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8},
 								Children: []core.Node{
-									ui.Icon(lucide.Settings, 15, func() core.Color { return store.Palette().Accent }),
-									ui.Textf(func() string { return store.Strings().Settings }, 14, ui.Semibold, func() core.Color { return store.Palette().Text }),
+									core.Icon{SVGFunc: lucide.Settings, Style: core.Style{Width: core.Pt(15), Height: core.Pt(15)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Accent} }},
+									core.Text{ContentFunc: func() string { return store.Strings().Settings }, Style: core.Style{FontSize: 14, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 								},
 							},
 							core.View{
@@ -144,7 +144,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 									}
 								},
 								Children: []core.Node{
-									ui.Icon(lucide.X, 14, func() core.Color { return store.Palette().TextMuted }),
+									core.Icon{SVGFunc: lucide.X, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 								},
 							},
 						},
@@ -241,20 +241,20 @@ func (v View) renderNav(cx *core.Scope, isCompact func() bool) core.Node {
 				}
 			},
 			Children: []core.Node{
-				ui.Icon(it.icon, 14, func() core.Color {
+				core.Icon{SVGFunc: it.icon, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: func() core.Style {
 					p := store.Palette()
 					if store.SettingsCategory.Get() == it.cat {
-						return p.Accent
+						return core.Style{Color: p.Accent}
 					}
-					return p.TextMuted
-				}),
-				ui.Textf(it.label, 12, ui.Medium, func() core.Color {
+					return core.Style{Color: p.TextMuted}
+				}},
+				core.Text{ContentFunc: it.label, Style: core.Style{FontSize: 12, FontWeight: ui.Medium}, StyleFunc: func() core.Style {
 					p := store.Palette()
 					if store.SettingsCategory.Get() == it.cat {
-						return p.Text
+						return core.Style{Color: p.Text}
 					}
-					return p.TextMuted
-				}),
+					return core.Style{Color: p.TextMuted}
+				}},
 			},
 		})
 	}
@@ -397,7 +397,7 @@ func (v View) renderInterface(cx *core.Scope) core.Node {
 					}
 				},
 				Children: []core.Node{
-					ui.Text("Import ~/.config/ghostty/config", 11.5, ui.Medium, func() core.Color { return store.Palette().Text }),
+					core.Text{Content: "Import ~/.config/ghostty/config", Style: core.Style{FontSize: 11.5, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 				},
 			}),
 		},
@@ -426,7 +426,7 @@ func (v View) renderThemes(cx *core.Scope, query *core.Signal[string]) core.Node
 					}
 				},
 				Children: []core.Node{
-					ui.Icon(lucide.Search, 14, func() core.Color { return store.Palette().TextMuted }),
+					core.Icon{SVGFunc: lucide.Search, Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().TextMuted} }},
 					core.Input{
 						TestID:      "settings-theme-search",
 						Placeholder: tr.ThemeSearch,
@@ -546,7 +546,7 @@ func (v View) renderThemes(cx *core.Scope, query *core.Signal[string]) core.Node
 												core.Show{
 													When: func() bool { return isActive },
 													Then: func(*core.Scope) core.Node {
-														return ui.Icon(lucide.Check, 12, ui.Fixed(p.Accent))
+														return core.Icon{SVGFunc: lucide.Check, Style: core.Style{Width: core.Pt(12), Height: core.Pt(12), Color: p.Accent}}
 													},
 												},
 											},
@@ -821,7 +821,7 @@ func settingRow(store *state.Store, label string, control core.Node) core.Node {
 			}
 		},
 		Children: []core.Node{
-			ui.Text(label, 12, ui.Medium, func() core.Color { return store.Palette().Text }),
+			core.Text{Content: label, Style: core.Style{FontSize: 12, FontWeight: ui.Medium}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 			control,
 		},
 	}
@@ -857,7 +857,7 @@ func stepperRow(store *state.Store, label string, value func() string, onDec, on
 				}
 			},
 			Children: []core.Node{
-				ui.Text(sym, 13, ui.Semibold, func() core.Color { return store.Palette().Text }),
+				core.Text{Content: sym, Style: core.Style{FontSize: 13, FontWeight: ui.Semibold}, StyleFunc: func() core.Style { return core.Style{Color: store.Palette().Text} }},
 			},
 		}
 	}

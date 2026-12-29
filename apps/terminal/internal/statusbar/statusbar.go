@@ -72,7 +72,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 					core.View{
 						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4},
 						Children: []core.Node{
-							ui.Icon(lucide.Folder, 10.5, ui.Fixed(p.TextFaint)),
+							core.Icon{SVGFunc: lucide.Folder, Style: core.Style{Width: core.Pt(10.5), Height: core.Pt(10.5), Color: p.TextFaint}},
 							core.Text{Content: pwd, MaxLines: 1, Style: core.Style{FontSize: 10.5, FontFamily: ui.Mono, Color: p.TextMuted}},
 						},
 					},
@@ -199,7 +199,7 @@ func (v View) Render(cx *core.Scope) core.Node {
 											Hover:          &core.Style{Background: p.HoverBG},
 										},
 										Children: []core.Node{
-											ui.Icon(themeIcon, 11, ui.Fixed(p.TextFaint)),
+											core.Icon{SVGFunc: themeIcon, Style: core.Style{Width: core.Pt(11), Height: core.Pt(11), Color: p.TextFaint}},
 										},
 									},
 								)
@@ -266,7 +266,7 @@ func barAction(p theme.ChromePalette, icon func() *core.SVG, label, testID strin
 			Active:       motion.PressScale(),
 		},
 		Children: []core.Node{
-			ui.Icon(icon, 11, ui.Fixed(fg)),
+			core.Icon{SVGFunc: icon, Style: core.Style{Width: core.Pt(11), Height: core.Pt(11), Color: fg}},
 			core.Text{Content: label, Style: core.Style{FontSize: 10, FontWeight: ui.Medium, Color: fg}},
 		},
 	}
